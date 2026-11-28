@@ -249,7 +249,7 @@ export default function Nav() {
   return (
     <header className="relative sticky top-0 z-40 backdrop-blur-md bg-bg/75 border-b border-line">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 h-14">
-        <Link href="/" className="shrink-0">
+        <Link href="/" aria-label="Atlas Trading" className="min-w-0">
           <Logo />
         </Link>
 
@@ -274,7 +274,7 @@ export default function Nav() {
 
         <div className="hidden sm:flex items-center gap-2 shrink-0 ms-auto">{controls}</div>
 
-        <div className="flex sm:hidden items-center gap-1.5 ms-auto">
+        <div className="flex shrink-0 sm:hidden items-center gap-1.5 ms-auto">
           {isLoaded && isSignedIn && <NotificationBell />}
           <LanguageSelect />
           <ThemeToggle />
@@ -283,7 +283,7 @@ export default function Nav() {
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
-            className="w-9 h-9 flex items-center justify-center rounded-md border border-line text-text-muted hover:text-text hover:border-text-muted transition-colors"
+            className="w-9 h-9 shrink-0 flex items-center justify-center rounded-md border border-line text-text-muted hover:text-text hover:border-text-muted transition-colors"
           >
             {open ? (
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6">

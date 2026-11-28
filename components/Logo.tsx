@@ -1,7 +1,8 @@
 // ATLAS TRADING logo: the symbol is inline SVG (traced from the official artwork, files in /public/brand);
 // the wordmark stays live text so it follows the light/dark theme. Gold and blue read on both themes.
 export default function Logo({ size = "nav" }: { size?: "nav" | "large" }) {
-  const h = size === "large" ? 44 : 28;
+  const large = size === "large";
+  const h = large ? 44 : 28;
   const w = Math.round((h * 725) / 470);
 
   return (
@@ -9,6 +10,8 @@ export default function Logo({ size = "nav" }: { size?: "nav" | "large" }) {
       <svg
         width={w}
         height={h}
+        // Navbar: slightly smaller symbol on phones so the header always leaves room for the menu button.
+        className={large ? undefined : "h-6 w-auto shrink-0 sm:h-7"}
         viewBox="20 30 725 470"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
@@ -39,10 +42,10 @@ export default function Logo({ size = "nav" }: { size?: "nav" | "large" }) {
           size === "large" ? "text-3xl" : "text-lg"
         }`}
       >
-        <span className="tracking-[0.04em]">ATLAS</span>
+        <span className={`tracking-[0.04em] ${large ? "" : "max-[339px]:hidden"}`}>ATLAS</span>
         <span
           className={`text-gold font-medium ${
-            size === "large" ? "text-lg tracking-[0.18em]" : "text-[0.7em] tracking-[0.18em]"
+            large ? "text-lg tracking-[0.18em]" : "text-[0.7em] tracking-[0.18em] max-[449px]:hidden"
           }`}
         >
           TRADING
