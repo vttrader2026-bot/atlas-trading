@@ -5,6 +5,8 @@ import Link from "next/link";
 import { formatPrice, formatCompact, getSpotTradingSymbols } from "@/lib/binance";
 import { useLiveTickers } from "@/lib/useLiveTickers";
 import { buildRadarRows, RadarRow, RadarTag, MarketCondition } from "@/lib/radar";
+import { TABS, applyView, tabCounts, volumeRanks, type RadarTab, type VsBtcFilter } from "@/lib/radarView";
+import RadarCard from "@/components/radar/RadarCard";
 import { useLanguage } from "@/lib/i18n";
 import dynamic from "next/dynamic";
 import { ChangePill, CoinLogo, RangeBar } from "@/components/market/MarketBits";
@@ -16,15 +18,6 @@ import { DEFAULT_SORT, SORT_KEYS, defaultDir, sortRows, type SortDir, type SortK
 
 const AnalysisPanel = dynamic(() => import("@/components/charts/AnalysisPanel"), { ssr: false }); // PERF-1: chart code loads only when a chart is opened
 
-const FILTERS: { key: RadarTag | "all"; labelKey: string }[] = [
-  { key: "all", labelKey: "radar.filterAll" },
-  { key: "breakout", labelKey: "radar.filterBreakout" },
-  { key: "pullback", labelKey: "radar.filterPullback" },
-  { key: "nearLow", labelKey: "radar.filterAtSupport" },
-  { key: "outperformBtc", labelKey: "radar.filterRelativeStrength" },
-  { key: "underperformBtc", labelKey: "radar.filterRelativeWeakness" },
-];
-
 // Only filters with a genuinely matching Academy lesson get an info icon —
 // no icon is better than a forced, misleading link.
 const FILTER_LESSON_SLUGS: Partial<Record<RadarTag, string>> = {
@@ -33,6 +26,7 @@ const FILTER_LESSON_SLUGS: Partial<Record<RadarTag, string>> = {
 };
 
 const SHORTLIST_SIZE = 8;
+const PAGE_STEP = 24; // cards shown at a time (keeps phones smooth while prices update live)
 
 // Direction labels depend on the field: highest/lowest, nearest/farthest, A–Z.
 function dirOptions(key: SortKey): { value: SortDir; labelKey: string }[] {
@@ -59,7 +53,11 @@ export default function RadarPage() {
   const [error, setError] = useState(false);
   // undefined = still loading, null = unavailable (fall back to built-in rules), Set = live spot list
   const [spot, setSpot] = useState<Set<string> | null | undefined>(undefined);
-  const [filter, setFilter] = useState<RadarTag | "all">("all");
+  const [tab, setTab] = useState<RadarTab>("all");
+  const [vsBtc, setVsBtc] = useState<VsBtcFilter>(null);
+  const [nearLow, setNearLow] = useState(false);
+  const [view, setView] = useState<"cards" | "table">("cards");
+  const [more, setMore] = useState<{ n: number; sig: string }>({ n: PAGE_STEP, sig: "" });
   const [query, setQuery] = useState("");
   const [chartSymbol, setChartSymbol] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>(DEFAULT_SORT.key);
@@ -105,25 +103,22 @@ export default function RadarPage() {
   }, [rows]);
 
   const searching = query.trim().length > 0;
-  const filtered = useMemo(() => {
+  const filters = useMemo(() => ({ vsBtc, nearLow }), [vsBtc, nearLow]);
+  const sorted = useMemo(() => {
     if (!rows) return [];
-    // A search looks across ALL categories (the tag filter is ignored while typing, and kept afterwards).
-    const list = searching ? searchRows(rows, query) : filter === "all" ? rows : rows.filter((r) => r.tags.includes(filter));
+    // A search looks across ALL categories (tabs and filters are ignored while typing, and kept afterwards).
+    const list = searching ? searchRows(rows, query) : applyView(rows, tab, filters);
     // Default (volume, highest first) is exactly the previous ordering.
-    const sorted = sortRows(list, sortKey, sortDir);
-    return searching ? sorted : sorted.slice(0, 60);
-  }, [rows, filter, sortKey, sortDir, query, searching]);
+    return sortRows(list, sortKey, sortDir);
+  }, [rows, tab, filters, sortKey, sortDir, query, searching]);
+  // Table keeps its previous cap of 60 rows; cards show PAGE_STEP at a time with "Show more".
+  const filtered = useMemo(() => (searching ? sorted : sorted.slice(0, 60)), [sorted, searching]);
+  const viewSig = `${tab}|${vsBtc}|${nearLow}|${sortKey}|${sortDir}|${query}`;
+  const shownCount = more.sig === viewSig ? more.n : PAGE_STEP;
+  const ranks = useMemo(() => (rows ? volumeRanks(rows) : new Map<string, number>()), [rows]);
 
-  // Real counts per screen, derived from the same rows the filters use.
-  const counts = useMemo(() => {
-    const out: Record<string, number> = {};
-    if (!rows) return out;
-    out.all = rows.length;
-    for (const f of FILTERS) {
-      if (f.key !== "all") out[f.key] = rows.filter((r) => r.tags.includes(f.key as RadarTag)).length;
-    }
-    return out;
-  }, [rows]);
+  // Real counts per category, with the active filters applied, derived from the same rows the tabs use.
+  const counts = useMemo(() => (rows ? tabCounts(rows, filters) : null), [rows, filters]);
 
   return (
     <main className="max-w-6xl mx-auto px-6 py-12 sm:py-14">
@@ -148,7 +143,7 @@ export default function RadarPage() {
             {shortlist.length === 0 ? (
               <p className="mt-4 text-base text-text-muted">{t("radar.shortlistEmpty")}</p>
             ) : (
-              <div className="mt-4 flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory scrollbar-none -mx-6 px-6 sm:mx-0 sm:px-0 pb-1">
+              <div className="mt-4 flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3 overflow-x-auto sm:overflow-visible snap-x snap-mandatory scrollbar-none -mx-6 px-6 sm:mx-0 sm:px-0 pb-1">
                 {shortlist.map((row, i) => (
                   <ShortlistCard key={row.ticker.symbol} row={row} rank={i + 1} t={t} onViewChart={setChartSymbol} />
                 ))}
@@ -156,8 +151,9 @@ export default function RadarPage() {
             )}
           </div>
 
-          <div className="mt-14 border-t border-line pt-10">
-            <div className="relative mb-4 max-w-md">
+          <div className="mt-10 sm:mt-14 border-t border-line pt-6 sm:pt-10">
+            <div className="mb-4 flex items-center gap-2">
+            <div className="relative min-w-0 flex-1 sm:max-w-md">
               <label className="sr-only" htmlFor="radar-search">{t("radar.searchLabel")}</label>
               <input
                 id="radar-search"
@@ -166,7 +162,8 @@ export default function RadarPage() {
                 autoComplete="off"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("radar.searchPlaceholder")}
+                placeholder={t("radarUi.searchShort")}
+                title={t("radar.searchPlaceholder")}
                 className="input w-full !py-2 !ps-3 !pe-10 text-sm [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none"
               />
               {searching && (
@@ -180,20 +177,35 @@ export default function RadarPage() {
                 </button>
               )}
             </div>
+              <div role="group" aria-label={t("radarUi.viewLabel")} className="flex shrink-0 overflow-hidden rounded-lg border border-line">
+                {(["cards", "table"] as const).map((v) => {
+                  const active = view === v;
+                  return (
+                    <button
+                      key={v}
+                      onClick={() => setView(v)}
+                      aria-pressed={active}
+                      className={`min-h-11 sm:min-h-9 px-3.5 text-[13px] font-semibold transition-colors ${active ? "bg-gold/15 text-gold" : "text-text-muted hover:text-text"}`}
+                    >
+                      {t(v === "cards" ? "radarUi.viewCards" : "radarUi.viewTable")}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             {searching && (
               <p className="mb-3 text-sm text-text-muted" role="status">{t("radar.searchAll")}</p>
             )}
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-            <div className="flex flex-wrap gap-2">
-              {FILTERS.map((f) => {
-                const lessonSlug = f.key !== "all" ? FILTER_LESSON_SLUGS[f.key] : undefined;
-                const active = filter === f.key;
+            <div role="group" aria-label={t("radarUi.categories")} className="flex gap-2 overflow-x-auto scrollbar-none pb-1 -mx-6 px-6 sm:mx-0 sm:px-0">
+              {TABS.map((f) => {
+                const lessonSlug = f.key === "breakout" ? FILTER_LESSON_SLUGS.breakout : undefined;
+                const active = tab === f.key && !searching;
                 return (
-                  <div key={f.key} className="flex items-center gap-1">
+                  <div key={f.key} className="flex shrink-0 items-center gap-1">
                     <button
-                      onClick={() => setFilter(f.key)}
+                      onClick={() => setTab(f.key)}
                       aria-pressed={active}
-                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium border transition-colors ${
+                      className={`inline-flex min-h-11 sm:min-h-9 items-center gap-2 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm font-semibold border transition-colors ${
                         active
                           ? "border-gold text-gold bg-gold/10"
                           : "border-line text-text-muted hover:text-text hover:border-text-muted"
@@ -205,14 +217,15 @@ export default function RadarPage() {
                           active ? "bg-gold/20 text-gold" : "bg-surface-raised text-text-muted"
                         }`}
                       >
-                        {counts[f.key] ?? 0}
+                        {counts?.[f.key] ?? 0}
                       </span>
                     </button>
                     {lessonSlug && (
                       <Link
                         href={`/academy/${lessonSlug}`}
                         className="text-text-muted hover:text-gold transition-colors text-base px-1"
-                        title={"تعلّم المزيد"}
+                        title={t("radarUi.learnMore")}
+                        aria-label={t("radarUi.learnMore")}
                       >
                         {"ⓘ"}
                       </Link>
@@ -222,7 +235,34 @@ export default function RadarPage() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            {!searching && tab === "unusual" && (
+              <p className="mt-3 rounded-lg border border-[#8b5cf6]/40 bg-[#8b5cf6]/10 px-3 py-2 text-sm text-text-muted" data-unusual-note>{t("radarUi.unusualNote")}</p>
+            )}
+
+            <div className="mt-3 flex items-center gap-2 overflow-x-auto scrollbar-none -mx-6 px-6 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible" role="group" aria-label={t("radarUi.filters")}>
+              {([
+                { on: vsBtc === "out", label: t("radar.filterOutperform"), toggle: () => setVsBtc(vsBtc === "out" ? null : "out"), key: "out" },
+                { on: vsBtc === "under", label: t("radarUi.lagging"), toggle: () => setVsBtc(vsBtc === "under" ? null : "under"), key: "under" },
+                { on: nearLow, label: t("radar.filterNearLow"), toggle: () => setNearLow(!nearLow), key: "low", hint: t("radarUi.nearLowHint") },
+              ]).map((c) => {
+                const active = c.on;
+                return (
+                  <button
+                    key={c.key}
+                    onClick={c.toggle}
+                    aria-pressed={active}
+                    title={c.hint}
+                    className={`inline-flex shrink-0 min-h-11 sm:min-h-8 items-center whitespace-nowrap rounded-full border px-3.5 py-1 text-[13px] font-medium transition-colors ${
+                      active ? "border-gold text-gold bg-gold/10" : "border-line text-text-muted hover:text-text hover:border-text-muted"
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+              {vsBtc === "out" && (
+                <Link href={`/academy/${FILTER_LESSON_SLUGS.outperformBtc}`} className="text-text-muted hover:text-gold transition-colors text-base px-1" title={t("radarUi.learnMore")} aria-label={t("radarUi.learnMore")}>{"ⓘ"}</Link>
+              )}
               <label className="sr-only" htmlFor="radar-sort-key">{t("radar.sortBy")}</label>
               <select
                 id="radar-sort-key"
@@ -232,7 +272,7 @@ export default function RadarPage() {
                   setSortKey(k);
                   setSortDir(defaultDir(k));
                 }}
-                className="input !w-auto !py-2 !px-3 text-sm"
+                className="input shrink-0 !w-auto !py-2 !px-3 text-sm max-sm:min-h-11"
               >
                 {SORT_KEYS.map((k) => (
                   <option key={k} value={k}>
@@ -245,7 +285,7 @@ export default function RadarPage() {
                 id="radar-sort-dir"
                 value={sortDir}
                 onChange={(e) => setSortDir(e.target.value as SortDir)}
-                className="input !w-auto !py-2 !px-3 text-sm"
+                className="input shrink-0 !w-auto !py-2 !px-3 text-sm max-sm:min-h-11"
               >
                 {dirOptions(sortKey).map((o) => (
                   <option key={o.value} value={o.value}>
@@ -254,8 +294,41 @@ export default function RadarPage() {
                 ))}
               </select>
             </div>
-            </div>
 
+            {view === "cards" && (
+              <div className="mt-4" data-radar-cards>
+                {sorted.length === 0 ? (
+                  <div className="panel py-12 text-center text-base text-text-muted">{searching ? t("radar.searchEmpty") : t("radar.empty")}</div>
+                ) : (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {sorted.slice(0, shownCount).map((row) => (
+                        <RadarCard
+                          key={row.ticker.symbol}
+                          row={row}
+                          rank={ranks.get(row.ticker.symbol)}
+                          signal={signalFor(row.ticker.symbol.replace(/USDT$/, ""))}
+                          t={t}
+                          onViewChart={setChartSymbol}
+                        />
+                      ))}
+                    </div>
+                    {sorted.length > shownCount && (
+                      <div className="mt-4 text-center">
+                        <button
+                          onClick={() => setMore({ n: shownCount + PAGE_STEP, sig: viewSig })}
+                          className="inline-flex min-h-11 sm:min-h-9 items-center rounded-lg border border-line px-5 text-sm font-semibold text-text-muted transition-colors hover:border-gold/60 hover:text-gold"
+                        >
+                          {t("radarUi.showMore").replace("{shown}", String(shownCount)).replace("{total}", String(sorted.length))}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {view === "table" && (
             <div className="mt-4 panel overflow-hidden">
               {/* Desktop / tablet: compact terminal-style table */}
               <div className="hidden sm:block overflow-x-auto">
@@ -269,7 +342,7 @@ export default function RadarPage() {
                       <th className="mkt-th !whitespace-normal text-start hidden xl:table-cell">{t("radar.range24h")}</th>
                       <th className="mkt-th !whitespace-normal text-start">{t("radar.conditionHeader")}</th>
                       <th className="mkt-th !whitespace-normal text-start">{t("radar.setupHeader")}</th>
-                      <th className="mkt-th w-24" aria-hidden="true" />
+                      <th className="mkt-th" aria-hidden="true" />
                     </tr>
                   </thead>
                   <tbody>
@@ -322,6 +395,8 @@ export default function RadarPage() {
                           <td className="mkt-td text-text-muted text-sm whitespace-nowrap">{t(`radar.setup.${row.setup}`)}</td>
                           <td className="mkt-td ps-0 text-end whitespace-nowrap">
                             <StarButton symbol={row.ticker.symbol} />
+                            <Link href={`/trade-plan?pair=${encodeURIComponent(base)}`} className="inline-flex h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-gold hover:bg-gold/10 transition-colors">{t("radarUi.prepare")}</Link>
+                            <Link href={`/journal?pair=${encodeURIComponent(base)}`} title={t("radarUi.journal")} aria-label={t("radarUi.journalLabel").replace("{coin}", base)} className="inline-flex h-9 items-center rounded-lg px-2 text-xs text-text-muted hover:text-gold hover:bg-gold/10 transition-colors">{t("radarUi.journal")}</Link>
                             <button
                               onClick={() => setChartSymbol(base)}
                               title={t("radar.viewChart")}
@@ -383,12 +458,13 @@ export default function RadarPage() {
                 })}
               </div>
             </div>
+            )}
           </div>
         </>
       )}
 
       <p className="mt-6 text-sm text-text-muted leading-relaxed max-w-2xl">
-        {t("radar.disclaimer")}
+        {t("radar.disclaimer")}{" "}{t("radarUi.unusualRule")}
       </p>
 
       {chartSymbol && <AnalysisPanel baseAsset={chartSymbol} onClose={() => setChartSymbol(null)} />}
@@ -408,43 +484,25 @@ function ShortlistCard({
   onViewChart: (base: string) => void;
 }) {
   const base = row.ticker.symbol.replace("USDT", "");
-  // Strength bar: 10pp or more ahead of BTC fills it. Presentation only, the number itself is shown beside it.
-  const strength = Math.max(0, Math.min(100, (row.vsBtcPct / 10) * 100));
+  // Compact strip card: same data as before (price, 24h change, lead over BTC), just less space.
   return (
-    <div className="group relative flex min-w-[240px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-line bg-surface p-4 transition-colors hover:border-gold/50 sm:min-w-0 sm:shrink">
+    <div className="group relative flex min-w-[220px] shrink-0 snap-start items-center gap-2.5 overflow-hidden rounded-xl border border-line bg-surface py-2 ps-3.5 pe-1.5 transition-colors hover:border-gold/50 sm:min-w-0 sm:shrink">
       <span aria-hidden className="absolute inset-y-0 start-0 w-1 bg-bull/70" />
-      <div className="flex items-center justify-between">
-        <span className="font-data text-xs text-text-muted" dir="ltr">#{rank}</span>
-        <StarButton symbol={row.ticker.symbol} />
-      </div>
-      <button onClick={() => onViewChart(base)} className="mt-1 block w-full text-start" aria-label={`${t("radar.viewChart")}: ${base}`}>
-        <div className="flex items-center gap-3">
-          <CoinLogo base={base} size={40} />
-          <div className="min-w-0">
-            <div className="font-data leading-tight" dir="ltr">
-              <span className="text-lg font-semibold">{base}</span>
-              <span className="text-sm text-text-muted">/USDT</span>
-            </div>
-            <div className="mt-1"><ConditionBadge condition={row.condition} label={t(`radar.condition.${row.condition}`)} /></div>
-          </div>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <span className="font-data text-2xl font-bold tracking-tight" dir="ltr">${formatPrice(row.ticker.lastPrice)}</span>
+      <button onClick={() => onViewChart(base)} className="flex min-w-0 flex-1 items-center gap-2.5 text-start" aria-label={`${t("radar.viewChart")}: ${base}`}>
+        <CoinLogo base={base} size={30} />
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="font-data block" dir="ltr">
+            <span className="text-sm font-semibold">{base}</span>
+            <span className="ms-1 font-data text-[10px] text-text-muted">#{rank}</span>
+          </span>
+          <span className="font-data block truncate text-xs text-text-muted" dir="ltr">${formatPrice(row.ticker.lastPrice)}</span>
+        </span>
+        <span className="ms-auto flex shrink-0 flex-col items-end gap-0.5">
+          <span className="font-data text-xs font-bold text-bull" dir="ltr" style={{ unicodeBidi: "isolate" }}>+{row.vsBtcPct.toFixed(1)}pp</span>
           <ChangePill value={row.change} />
-        </div>
+        </span>
       </button>
-      <div className="mt-4">
-        <div className="flex items-baseline justify-between text-sm">
-          <span className="text-text-muted">{t("radar.vsBtc")}</span>
-          <span className="font-data font-semibold text-bull" dir="ltr" style={{ unicodeBidi: "isolate" }}>+{row.vsBtcPct.toFixed(2)}pp</span>
-        </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" dir="ltr" aria-hidden>
-          <div className="h-full rounded-full bg-bull" style={{ width: `${strength}%` }} />
-        </div>
-      </div>
-      <button onClick={() => onViewChart(base)} className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm font-medium text-text-muted transition-colors group-hover:border-gold/50 group-hover:text-gold">
-        {t("radar.viewChart")}<span aria-hidden>{"→"}</span>
-      </button>
+      <StarButton symbol={row.ticker.symbol} />
     </div>
   );
 }

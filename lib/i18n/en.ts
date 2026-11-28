@@ -8,6 +8,7 @@ import { investSignalEn } from "@/lib/i18n/parts/investSignals.en";
 import { investorEn } from "@/lib/i18n/parts/investor.en";
 import { journalEn, planEn } from "@/lib/i18n/parts/journal.en";
 import { perfEn } from "@/lib/i18n/parts/performance.en";
+import { radarUiEn } from "@/lib/i18n/parts/radarUi.en";
 import { planLimitsEn } from "@/lib/i18n/parts/planLimits.en";
 import { pubFeedEn } from "@/lib/i18n/parts/publishFeed.en";
 
@@ -658,6 +659,7 @@ export const en: Dict = {
     emptyPosition: "Enter your balance, investment amount, entry price and stop-loss to see the results.",
   },
   dcaLimits: { ...dcaLimitsEn },
+  radarUi: radarUiEn,
   investSignal: { ...investSignalEn },
   investor: { ...investorEn },
   planLimits: { ...planLimitsEn },

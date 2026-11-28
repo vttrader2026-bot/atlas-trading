@@ -8,6 +8,7 @@ import { investSignalFr } from "@/lib/i18n/parts/investSignals.fr";
 import { investorFr } from "@/lib/i18n/parts/investor.fr";
 import { journalFr, planFr } from "@/lib/i18n/parts/journal.fr";
 import { perfFr } from "@/lib/i18n/parts/performance.fr";
+import { radarUiFr } from "@/lib/i18n/parts/radarUi.fr";
 import { planLimitsFr } from "@/lib/i18n/parts/planLimits.fr";
 import { pubFeedFr } from "@/lib/i18n/parts/publishFeed.fr";
 
@@ -658,6 +659,7 @@ export const fr: Dict = {
     emptyPosition: "Entrez votre solde, le montant investi, le prix d'entrée et le stop-loss pour voir les résultats.",
   },
   dcaLimits: { ...dcaLimitsFr },
+  radarUi: radarUiFr,
   investSignal: { ...investSignalFr },
   investor: { ...investorFr },
   planLimits: { ...planLimitsFr },

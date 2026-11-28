@@ -8,6 +8,7 @@ import { investSignalAr } from "@/lib/i18n/parts/investSignals.ar";
 import { investorAr } from "@/lib/i18n/parts/investor.ar";
 import { journalAr, planAr } from "@/lib/i18n/parts/journal.ar";
 import { perfAr } from "@/lib/i18n/parts/performance.ar";
+import { radarUiAr } from "@/lib/i18n/parts/radarUi.ar";
 import { planLimitsAr } from "@/lib/i18n/parts/planLimits.ar";
 import { pubFeedAr } from "@/lib/i18n/parts/publishFeed.ar";
 
@@ -657,6 +658,7 @@ export const ar: Dict = {
     emptyPosition: "أدخل رصيدك ومبلغ الاستثمار وسعر الدخول ووقف الخسارة لرؤية النتائج.",
   },
   dcaLimits: { ...dcaLimitsAr },
+  radarUi: radarUiAr,
   investSignal: { ...investSignalAr },
   investor: { ...investorAr },
   planLimits: { ...planLimitsAr },
