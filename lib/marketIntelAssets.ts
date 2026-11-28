@@ -8,11 +8,9 @@
 //   - grayscale:     Grayscale's official fund list (grayscale.com/funds)
 //   - coinbase50:    official MarketVector COIN50 index factsheet
 //                    (marketvector.com/factsheets/download/COIN50.d.pdf)
-//   - worldLiberty:  World Liberty Financial's disclosed treasury holdings
-//                    (public reporting, March 2025 disclosure). Stablecoins
-//                    and wrapped/staked assets held in that treasury (USDT,
-//                    USDC, WBTC, stETH, aEthUSDC) are intentionally excluded
-//                    here — they are not meaningful for performance ranking.
+//   - bitwise:       Bitwise Asset Management. No Bitwise holdings are registered
+//                    yet: a Bitwise asset may only be added from Bitwise's own
+//                    published fund holdings, never from memory or estimates.
 //   - madeInUsa:     CoinGecko's community "Made in USA" tag. This is a
 //                    NARRATIVE classification, not an official index —
 //                    CoinGecko's full category lists 286 coins; this
@@ -29,20 +27,15 @@
 //   FLR      (Coinbase 50 factsheet: Flare)   — not on Binance spot
 //   AKT      (Made in USA: Akash)             — not on Binance spot
 //   KAS      (Made in USA: Kaspa)             — not on Binance spot
-//   MNT      (World Liberty holding: Mantle)  — not on Binance spot
-//   KTA      (World Liberty holding)          — not on Binance spot
-//   COLLE    (World Liberty holding)          — not on Binance spot
-//   USACOIN  (World Liberty holding)          — not on Binance spot, unverifiable project
-//   GROK     (World Liberty holding)          — not on Binance spot, unverifiable project
 
-export type AssetCategory = "grayscale" | "coinbase50" | "madeInUsa" | "worldLiberty";
+export type AssetCategory = "grayscale" | "coinbase50" | "madeInUsa" | "bitwise";
 
-export const CATEGORY_KEYS: AssetCategory[] = ["grayscale", "coinbase50", "madeInUsa", "worldLiberty"];
+export const CATEGORY_KEYS: AssetCategory[] = ["grayscale", "coinbase50", "madeInUsa", "bitwise"];
 
 export const CATEGORY_META: Record<AssetCategory, { kind: "official" | "narrative" }> = {
   grayscale: { kind: "official" },
   coinbase50: { kind: "official" },
-  worldLiberty: { kind: "official" },
+  bitwise: { kind: "official" },
   madeInUsa: { kind: "narrative" },
 };
 
@@ -61,7 +54,7 @@ export const ASSET_REGISTRY: AssetEntry[] = [
   { symbol: "ARB", categories: ["coinbase50", "madeInUsa"] },
   { symbol: "ARKM", categories: ["madeInUsa"] },
   { symbol: "ATOM", categories: ["coinbase50"] },
-  { symbol: "AVAX", categories: ["grayscale", "coinbase50", "madeInUsa", "worldLiberty"] },
+  { symbol: "AVAX", categories: ["grayscale", "coinbase50", "madeInUsa"] },
   { symbol: "BAT", categories: ["grayscale", "madeInUsa"] },
   { symbol: "BCH", categories: ["grayscale", "coinbase50"] },
   { symbol: "BLUR", categories: ["madeInUsa"] },
@@ -75,7 +68,7 @@ export const ASSET_REGISTRY: AssetEntry[] = [
   { symbol: "DYDX", categories: ["madeInUsa"] },
   { symbol: "ENA", categories: ["coinbase50"] },
   { symbol: "ETC", categories: ["grayscale", "coinbase50"] },
-  { symbol: "ETH", categories: ["grayscale", "coinbase50", "worldLiberty"] },
+  { symbol: "ETH", categories: ["grayscale", "coinbase50"] },
   { symbol: "ETHFI", categories: ["coinbase50"] },
   { symbol: "FET", categories: ["coinbase50"] },
   { symbol: "FIL", categories: ["grayscale", "madeInUsa"] },
@@ -96,9 +89,8 @@ export const ASSET_REGISTRY: AssetEntry[] = [
   { symbol: "MANA", categories: ["grayscale", "coinbase50"] },
   { symbol: "MINA", categories: ["madeInUsa"] },
   { symbol: "MORPHO", categories: ["coinbase50"] },
-  { symbol: "MOVE", categories: ["worldLiberty"] },
   { symbol: "NEAR", categories: ["grayscale", "coinbase50", "madeInUsa"] },
-  { symbol: "ONDO", categories: ["madeInUsa", "worldLiberty"] },
+  { symbol: "ONDO", categories: ["madeInUsa"] },
   { symbol: "OP", categories: ["grayscale", "madeInUsa"] },
   { symbol: "OSMO", categories: ["madeInUsa"] },
   { symbol: "PENDLE", categories: ["coinbase50"] },
@@ -108,7 +100,7 @@ export const ASSET_REGISTRY: AssetEntry[] = [
   { symbol: "PYTH", categories: ["grayscale"] },
   { symbol: "QNT", categories: ["coinbase50"] },
   { symbol: "RENDER", categories: ["coinbase50", "madeInUsa"] },
-  { symbol: "SEI", categories: ["coinbase50", "madeInUsa", "worldLiberty"] },
+  { symbol: "SEI", categories: ["coinbase50", "madeInUsa"] },
   { symbol: "SHIB", categories: ["coinbase50"] },
   { symbol: "SKY", categories: ["coinbase50"] },
   { symbol: "SOL", categories: ["grayscale", "coinbase50", "madeInUsa"] },
@@ -118,13 +110,12 @@ export const ASSET_REGISTRY: AssetEntry[] = [
   { symbol: "TAO", categories: ["grayscale"] },
   { symbol: "THETA", categories: ["madeInUsa"] },
   { symbol: "TIA", categories: ["coinbase50"] },
-  { symbol: "TRX", categories: ["worldLiberty"] },
   { symbol: "UNI", categories: ["coinbase50", "madeInUsa"] },
   { symbol: "VET", categories: ["coinbase50"] },
   { symbol: "W", categories: ["madeInUsa"] },
   { symbol: "WAL", categories: ["grayscale"] },
   { symbol: "WLD", categories: ["madeInUsa"] },
-  { symbol: "WLFI", categories: ["madeInUsa", "worldLiberty"] },
+  { symbol: "WLFI", categories: ["madeInUsa"] },
   { symbol: "XLM", categories: ["grayscale", "coinbase50", "madeInUsa"] },
   { symbol: "XRP", categories: ["grayscale", "coinbase50", "madeInUsa"] },
   { symbol: "XTZ", categories: ["coinbase50", "madeInUsa"] },

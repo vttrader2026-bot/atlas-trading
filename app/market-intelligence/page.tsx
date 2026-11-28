@@ -48,7 +48,7 @@ type ApiResponse = {
 
 const AnalysisPanel = dynamic(() => import("@/components/charts/AnalysisPanel"), { ssr: false }); // PERF-1: chart code loads only when a chart is opened
 
-const CATEGORY_FILTERS: Array<AssetCategory | "all"> = ["all", "grayscale", "coinbase50", "madeInUsa", "worldLiberty"];
+const CATEGORY_FILTERS: Array<AssetCategory | "all"> = ["all", "grayscale", "coinbase50", "madeInUsa", "bitwise"];
 
 type SortKey = "rank" | "change24h" | "perf7d" | "perf30d" | "volume" | "name";
 

@@ -7,6 +7,6 @@ export const GROUP_STYLE: Record<AssetCategory, { color: string; mark: string }>
   grayscale: { color: "var(--grp-grayscale)", mark: "G" },
   coinbase50: { color: "var(--grp-coinbase50)", mark: "C" },
   madeInUsa: { color: "var(--grp-madeInUsa)", mark: "★" },
-  worldLiberty: { color: "var(--grp-worldLiberty)", mark: "W" },
+  bitwise: { color: "var(--grp-bitwise)", mark: "B" },
 };
 // UI-REDESIGN-2000
