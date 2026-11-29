@@ -2,7 +2,7 @@
 
 // ELITE-PHONE-v1: the centerpiece of the Elite page. A CSS smartphone (same frame as the homepage HeroPhone) that plays a slow,
 // looping demo of the Elite experience: private spot signal, entry zone and plan, TP1/TP2/TP3 and stop-loss updates, with
-// notifications. All DEMO data (the S constant below): invented levels, labelled on screen, never a real signal,
+// notifications. The signal card and take-profit plan are on screen from the very first frame; the steps then update them. All DEMO data (the S constant below): invented levels, labelled on screen, never a real signal,
 // never live prices, never account data. No network, no animation library: one timer + CSS transitions. The loop pauses when the
 // phone is off-screen or the tab is hidden, and reduced-motion users get one still frame (the whole story visible).
 import { useEffect, useRef, useState } from "react";
@@ -96,8 +96,6 @@ export default function ElitePhone() {
   const hit = HITS[s];
   const price = PRICE[s];
   const stop = s >= 5 ? NEW_STOP : S.stop;
-  const cardOn = s >= 1;
-  const planOn = s >= 3;
   const state = s === 1 ? "waiting" : s === 2 ? "inZone" : s === 3 ? "active" : s === 7 ? "completed" : s >= 4 ? "tpHit" : "waiting";
   const lastTp = hit.length ? `TP${hit[hit.length - 1]}` : "";
   const notif = NOTIF_AT[s];
@@ -116,14 +114,12 @@ export default function ElitePhone() {
       <style>{`
         @keyframes ep-banner { 0% { opacity: 0; transform: translateY(-120%); } 12%, 82% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-120%); } }
         @keyframes ep-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-        @keyframes ep-pulse { 0% { transform: scale(1); opacity: .55; } 80%, 100% { transform: scale(2.4); opacity: 0; } }
         @keyframes ep-glow { 0%, 100% { opacity: .55; } 50% { opacity: .9; } }
         .ep-banner { animation: ep-banner ${STEP_MS - 300}ms cubic-bezier(.22,.61,.36,1) both; }
         .ep-float { animation: ep-float 7s ease-in-out infinite; }
-        .ep-ping { animation: ep-pulse 2.4s cubic-bezier(0,0,.2,1) infinite; }
         .ep-glow { animation: ep-glow 6s ease-in-out infinite; }
         .ep-t { transition: all 900ms cubic-bezier(.22,.61,.36,1); }
-        @media (prefers-reduced-motion: reduce) { .ep-float, .ep-ping, .ep-glow { animation: none; } .ep-t { transition: none; } .ep-banner { animation: none; opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .ep-float, .ep-glow { animation: none; } .ep-t { transition: none; } .ep-banner { animation: none; opacity: 0; } }
       `}</style>
 
       <div className="relative mx-auto w-full max-w-[290px] sm:max-w-[320px]">
@@ -177,16 +173,8 @@ export default function ElitePhone() {
                   </div>
                 )}
 
-                {/* waiting state before the first signal */}
-                <div className={"ep-t absolute inset-x-4 top-[150px] " + (cardOn ? "opacity-0" : "opacity-100")}>
-                  <div className="card flex items-center gap-3 p-4">
-                    <span className="relative flex h-3 w-3"><span className="ep-ping absolute inset-0 rounded-full bg-gold" /><span className="relative h-3 w-3 rounded-full bg-gold" /></span>
-                    <span className="text-[14px] text-text-muted">{t("eliteSection.f1")}</span>
-                  </div>
-                </div>
-
                 {/* signal card */}
-                <div className={"ep-t absolute inset-x-4 top-[124px] " + (cardOn ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0")}>
+                <div className={"absolute inset-x-4 top-[124px]"}>
                   <div className="overflow-hidden rounded-2xl border border-gold/25 bg-gradient-to-b from-surface-raised to-surface shadow-[0_18px_44px_-24px_color-mix(in_srgb,var(--gold)_55%,transparent)]">
                     <div className={"h-px w-full bg-gradient-to-r from-transparent to-transparent " + (stateTone === "bull" ? "via-bull" : "via-gold")} />
                     <div className="space-y-3.5 p-4">
@@ -240,7 +228,7 @@ export default function ElitePhone() {
                 </div>
 
                 {/* take-profit plan */}
-                <div className={"ep-t absolute inset-x-4 top-[484px] " + (planOn ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0")}>
+                <div className={"absolute inset-x-4 top-[484px]"}>
                   <div className="card p-4">
                     <div className="mb-2.5 flex items-center justify-between">
                       <span className="text-label text-text-muted">{t("tradeFeed.targets")}</span>

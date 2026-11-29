@@ -13,6 +13,7 @@ import CommunitySection from "@/components/home/CommunitySection";
 import InvestorSection from "@/components/home/InvestorSection";
 import HomeSection from "@/components/home/HomeSection";
 import HomeVideos from "@/components/home/HomeVideos";
+import ElitePhone from "@/components/elite/ElitePhone";
 
 export default function Home() {
   const { t } = useLanguage();
@@ -92,61 +93,69 @@ export default function Home() {
       {/* HOME-VIDEOS-v1: latest published videos from the video library */}
       <HomeVideos />
 
-      {/* MEMBERSHIP (unchanged content) */}
+      {/* ELITE-HOME-v1: Atlas Elite promo. Same plan text as before (eliteSection.*), now beside the Elite phone demo. */}
       {/* {t("eliteSection.eyebrow")} */}
-      <section className="max-w-6xl mx-auto px-6 pb-20">
-        <div className="max-w-3xl mx-auto">
-        <div className="card card-accent p-7 sm:p-10 flex flex-col">
-          <div className="text-label text-gold">{t("eliteSection.eyebrow")}</div>
-          <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight max-w-xl">
-            {t("eliteSection.heading")}
-          </h2>
-          <p className="mt-3 text-base text-text-muted leading-relaxed max-w-xl">
-            {t("eliteSection.subtitle")}
-          </p>
+      <section id="elite" className="max-w-6xl mx-auto px-6 pb-20 sm:pb-28">
+        <div className="card card-accent relative overflow-hidden p-6 sm:p-10 lg:p-14">
+          <div aria-hidden className="pointer-events-none absolute -top-32 start-1/3 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--gold)_16%,transparent),transparent)] blur-2xl" />
+          <div className="relative grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+            <div className="flex flex-col">
+              <div className="text-label text-gold">{t("eliteSection.eyebrow")}</div>
+              <h2 className="mt-3 text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight leading-[1.1] max-w-xl">
+                {t("eliteSection.heading")}
+              </h2>
+              <p className="mt-4 text-base sm:text-lg text-text-muted leading-relaxed max-w-xl">
+                {t("eliteSection.subtitle")}
+              </p>
 
-          <div className="mt-7 grid sm:grid-cols-2 gap-x-8 gap-y-6">
-            <div>
-              <div className="text-label text-gold">{t("eliteSection.g1")}</div>
-              <div className="mt-2.5 space-y-2.5">
-                <EliteFeature>{t("eliteSection.f1")}</EliteFeature>
-                <EliteFeature>{t("eliteSection.f2")}</EliteFeature>
+              <div className="mt-8 grid sm:grid-cols-2 gap-x-8 gap-y-6">
+                <div>
+                  <div className="text-label text-gold">{t("eliteSection.g1")}</div>
+                  <div className="mt-2.5 space-y-2.5">
+                    <EliteFeature>{t("eliteSection.f1")}</EliteFeature>
+                    <EliteFeature>{t("eliteSection.f2")}</EliteFeature>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-label text-gold">{t("eliteSection.g2")}</div>
+                  <div className="mt-2.5 space-y-2.5">
+                    <EliteFeature>{t("eliteSection.f3")}</EliteFeature>
+                    <EliteFeature>{t("eliteSection.f4")}</EliteFeature>
+                    <EliteFeature>{t("eliteSection.f5")}</EliteFeature>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-label text-gold">{t("eliteSection.g3")}</div>
+                  <div className="mt-2.5 space-y-2.5">
+                    <EliteFeature>{t("eliteSection.f6")}</EliteFeature>
+                    <EliteFeature>{t("eliteSection.f7")}</EliteFeature>
+                  </div>
+                </div>
+                <div>
+                  <div className="text-label text-gold">{t("eliteSection.g4")}</div>
+                  <div className="mt-2.5 space-y-2.5">
+                    <EliteFeature>{t("eliteSection.f8")}</EliteFeature>
+                    <EliteFeature>{t("eliteSection.f9")}</EliteFeature>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div>
-              <div className="text-label text-gold">{t("eliteSection.g2")}</div>
-              <div className="mt-2.5 space-y-2.5">
-                <EliteFeature>{t("eliteSection.f3")}</EliteFeature>
-                <EliteFeature>{t("eliteSection.f4")}</EliteFeature>
-                <EliteFeature>{t("eliteSection.f5")}</EliteFeature>
-              </div>
-            </div>
-            <div>
-              <div className="text-label text-gold">{t("eliteSection.g3")}</div>
-              <div className="mt-2.5 space-y-2.5">
-                <EliteFeature>{t("eliteSection.f6")}</EliteFeature>
-                <EliteFeature>{t("eliteSection.f7")}</EliteFeature>
-              </div>
-            </div>
-            <div>
-              <div className="text-label text-gold">{t("eliteSection.g4")}</div>
-              <div className="mt-2.5 space-y-2.5">
-                <EliteFeature>{t("eliteSection.f8")}</EliteFeature>
-                <EliteFeature>{t("eliteSection.f9")}</EliteFeature>
-              </div>
-            </div>
-          </div>
 
-          <div className="mt-auto pt-8 flex flex-wrap items-center gap-5">
-            <div className="text-2xl font-bold">
-              $14.99<span className="text-sm text-text-muted font-normal">{t("eliteSection.perMonth")}</span>
+              <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
+                <Link href="/elite" className="btn-primary inline-flex items-center gap-1.5 !px-8 !py-3.5 text-base">
+                  {t("eliteSection.cta")}
+                  <span aria-hidden className="rtl:rotate-180">{"→"}</span>
+                </Link>
+                <div>
+                  <div className="font-heading text-2xl font-bold leading-none">
+                    $14.99<span className="text-sm text-text-muted font-normal">{t("eliteSection.perMonth")}</span>
+                  </div>
+                  <div className="mt-1 text-xs text-text-muted"><bdi dir="ltr">≈ 600 MRU</bdi></div>
+                </div>
+              </div>
             </div>
-            <Link href="/elite" className="btn-primary inline-flex items-center gap-1.5">
-              {t("eliteSection.cta")}
-              <span aria-hidden>{"→"}</span>
-            </Link>
+
+            <ElitePhone />
           </div>
-        </div>
         </div>
       </section>
 
