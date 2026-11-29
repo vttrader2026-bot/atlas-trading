@@ -5,6 +5,7 @@ import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n";
 import EliteRecord from "@/components/elite/EliteRecord";
+import ElitePhone from "@/components/elite/ElitePhone";
 import { PLAN_LIMITS } from "@/lib/entitlementConfig";
 
 type Method = "usdt" | "bankily" | "masrivi" | "sedad";
@@ -173,23 +174,49 @@ function ElitePageInner() {
   const detail = METHOD_DETAILS[method];
 
   return (
-    <main className="max-w-2xl mx-auto px-6 py-10">
-      <span className="badge inline-flex items-center gap-1.5 text-[11px] tracking-wide uppercase text-gold border border-gold/35 bg-gold/8 px-2.5 py-1 rounded-full">
-        ⚜ Atlas Elite
-      </span>
-      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-3">
-        {t("eliteSection.heading")}
-      </h1>
-      <p className="text-text-muted text-sm mt-1.5 max-w-md">{t("eliteSection.subtitle")}</p>
-      <p className="text-text-muted text-xs mt-1.5 max-w-md">
-        {s("Manual verification, no recurring card charges.", "تحقق يدوي، بدون رسوم بطاقة متكررة.")}
-      </p>
+    <main className="max-w-5xl mx-auto px-6 py-10">
+      {/* Hero: the pitch + CTA on one side, the Elite experience on a phone on the other */}
+      <section className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+        <div>
+          <span className="badge inline-flex items-center gap-1.5 text-[11px] tracking-[0.16em] uppercase text-gold border border-gold/35 bg-gold/8 px-2.5 py-1 rounded-full">
+            ⚜ {t("eliteSection.eyebrow")}
+          </span>
+          <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mt-4 leading-[1.1]">
+            {t("eliteSection.heading")}
+          </h1>
+          <p className="text-text-muted text-base mt-4 max-w-lg leading-relaxed">{t("eliteSection.subtitle")}</p>
 
-      <div className="grid sm:grid-cols-2 gap-3 mt-6">
-        <div className="card p-4">
+          <ul className="mt-6 space-y-2.5 text-sm sm:text-base">
+            {(["f1", "f3", "f4", "f9"] as const).map((k) => (
+              <li key={k} className="flex items-center gap-3">
+                <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold/15 text-[11px] text-gold">✓</span>
+                {t(`eliteSection.${k}`)}
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <a href="#subscribe" className="btn-primary">{t("eliteSection.cta")}</a>
+            <div>
+              <div className="font-heading text-2xl font-bold leading-none">
+                ${ELITE_PRICE.usd}<span className="text-sm text-text-muted font-normal">{t("eliteSection.perMonth")}</span>
+              </div>
+              <div className="text-xs text-text-muted mt-1"><bdi dir="ltr">≈ {ELITE_PRICE.mru} MRU</bdi></div>
+            </div>
+          </div>
+          <p className="text-text-muted text-xs mt-4 max-w-md">
+            {s("Manual verification, no recurring card charges.", "تحقق يدوي، بدون رسوم بطاقة متكررة.")}
+          </p>
+        </div>
+
+        <ElitePhone />
+      </section>
+
+      <div className="grid sm:grid-cols-[0.8fr_1.4fr] gap-4 mt-16">
+        <div className="card p-5">
           <div className="text-label">{s("Free", "مجاني")}</div>
-          <div className="text-xl font-bold mt-1">$0</div>
-          <ul className="mt-2.5 text-sm text-text-muted space-y-1.5 list-disc list-inside">
+          <div className="text-2xl font-bold mt-1">$0</div>
+          <ul className="mt-3 text-sm text-text-muted space-y-1.5 list-disc list-inside">
             <li>{s("Public trade feed", "خلاصة الصفقات العامة")}</li>
             <li>{s("Market Radar + charts", "رادار السوق + الرسوم البيانية")}</li>
             <li>{s("AI Analyzer — 3/day", "المحلل بالذكاء الاصطناعي — 3/يوم")}</li>
@@ -197,46 +224,28 @@ function ElitePageInner() {
             <li>{s(`Watchlist — ${PLAN_LIMITS.free.watchlistItems} coins`, `قائمة المراقبة — ${PLAN_LIMITS.free.watchlistItems} عملات`)}</li>
           </ul>
         </div>
-        <div className="card card-accent p-4 text-left ring-1 ring-gold">
-          <div className="text-label text-gold">Atlas Elite</div>
-          <div className="text-xl font-bold mt-1">
-            ${ELITE_PRICE.usd}<span className="text-sm text-text-muted font-normal">{t("eliteSection.perMonth")}</span>
+        <div className="card card-accent p-5 text-left ring-1 ring-gold">
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="text-label text-gold">Atlas Elite</div>
+            <div className="text-xl font-bold">
+              ${ELITE_PRICE.usd}<span className="text-sm text-text-muted font-normal">{t("eliteSection.perMonth")}</span>
+              <span className="text-xs text-text-muted font-normal"> · <bdi dir="ltr">≈ {ELITE_PRICE.mru} MRU</bdi></span>
+            </div>
           </div>
-          <div className="text-xs text-text-muted mt-0.5">≈ {ELITE_PRICE.mru} MRU</div>
-          <div className="mt-3 space-y-4">
-            <div>
-              <div className="text-[11px] uppercase tracking-wide text-gold">{t("eliteSection.g1")}</div>
-              <ul className="mt-1.5 text-sm text-text-muted space-y-1.5 list-disc list-inside marker:text-gold">
-                <li>{t("eliteSection.f1")}</li>
-                <li>{t("eliteSection.f2")}</li>
-              </ul>
-            </div>
-            <div>
-              <div className="text-[11px] uppercase tracking-wide text-gold">{t("eliteSection.g2")}</div>
-              <ul className="mt-1.5 text-sm text-text-muted space-y-1.5 list-disc list-inside marker:text-gold">
-                <li>{t("eliteSection.f3")}</li>
-                <li>{t("eliteSection.f4")}</li>
-                <li>{t("eliteSection.f5")}</li>
-              </ul>
-            </div>
-            <div>
-              <div className="text-[11px] uppercase tracking-wide text-gold">{t("eliteSection.g3")}</div>
-              <ul className="mt-1.5 text-sm text-text-muted space-y-1.5 list-disc list-inside marker:text-gold">
-                <li>{t("eliteSection.f6")}</li>
-                <li>{t("eliteSection.f7")}</li>
-              </ul>
-            </div>
-            <div>
-              <div className="text-[11px] uppercase tracking-wide text-gold">{t("eliteSection.g4")}</div>
-              <ul className="mt-1.5 text-sm text-text-muted space-y-1.5 list-disc list-inside marker:text-gold">
-                <li>{t("eliteSection.f8")}</li>
-                <li>{t("eliteSection.f9")}</li>
-              </ul>
-            </div>
+          <div className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2">
+            {([["eliteSection.g1", ["eliteSection.f1", "eliteSection.f2"]], ["eliteSection.g2", ["eliteSection.f3", "eliteSection.f4", "eliteSection.f5"]], ["eliteSection.g3", ["eliteSection.f6", "eliteSection.f7"]], ["eliteSection.g4", ["eliteSection.f8", "eliteSection.f9"]]] as const).map(([g, fs]) => (
+              <div key={g}>
+                <div className="text-[11px] uppercase tracking-wide text-gold">{t(g)}</div>
+                <ul className="mt-1.5 text-sm text-text-muted space-y-1.5 list-disc list-inside marker:text-gold">
+                  {fs.map((f) => <li key={f}>{t(f)}</li>)}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
+      <div className="max-w-2xl mx-auto">
       <EliteRecord />
 
       {/* Membership details */}
@@ -381,6 +390,7 @@ function ElitePageInner() {
           </div>
         </>
       )}
+      </div>
     </main>
   );
 }
