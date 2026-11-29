@@ -16,6 +16,8 @@ export const Icons = {
   vline: <Svg><path d="M10 2.5v15" /><circle cx="10" cy="10" r="1.6" /></Svg>,
   rect: <Svg><rect x="3.5" y="5" width="13" height="10" rx="1" /></Svg>,
   zone: <Svg><path d="M2.5 6.5h15M2.5 13.5h15" /><path d="M2.5 6.5h15v7h-15z" fill="currentColor" fillOpacity=".18" stroke="none" /></Svg>,
+  fib: <Svg><path d="M2.5 4.5h15M2.5 8.5h15M2.5 11.5h15M2.5 15.5h15" /><path d="M5 15.5L15 4.5" strokeDasharray="1.5 2.5" /></Svg>,
+  long: <Svg><path d="M3 10h14" strokeDasharray="2 2.5" /><rect x="3.5" y="3.5" width="13" height="6.5" rx="1" fill="currentColor" fillOpacity=".2" /><rect x="3.5" y="10" width="13" height="5.5" rx="1" /></Svg>,
   brush: <Svg><path d="M3.5 16.5c3 .2 4.5-1 4.5-2.8 0-1.2-1-1.7-1.9-1.2-1.5.9-1.2 3.5-2.6 4z" /><path d="M8.5 11.5l7-7a1.7 1.7 0 012.4 2.4l-7 7" /></Svg>,
   text: <Svg><path d="M4.5 5.5v-1h11v1M10 4.5v11M8 15.5h4" /></Svg>,
   measure: <Svg><path d="M2.5 13.5l11-11 4 4-11 11-4-4z" /><path d="M6 10l1.6 1.6M8.2 7.8l1 1M10.4 5.6l1.6 1.6" /></Svg>,

@@ -214,7 +214,7 @@ export default function ChartWorkspace() {
 
         <ChartStatusBar base={base} tfLabel={tfLabel} price={lastCandle?.close ?? null} up={up} ready={load.status === "ready"} liveStatus={liveStatus} stale={load.status === "ready" && load.stale}>
           {fs && (
-            <span className="ms-auto" dir="ltr">
+            <span dir="ltr">
               TradingView Lightweight Charts™ · Copyright (c) 2026 TradingView, Inc.
             </span>
           )}

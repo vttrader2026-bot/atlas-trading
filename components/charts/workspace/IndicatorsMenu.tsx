@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/lib/i18n";
+import { chartExtras } from "@/lib/chartExtras";
 import { INDICATORS, canToggle, type IndicatorId } from "@/lib/chartIndicators";
 import Popover from "@/components/charts/workspace/Popover";
 import { Icons } from "@/components/charts/workspace/icons";
 
 /**
  * The Indicators menu. It renders from lib/chartIndicators: active entries toggle
- * real series; "soon" entries are shown disabled. Phase 3 adds series for those and
- * flips their status, with no change needed here.
+ * real series; "soon" entries (none today) are shown disabled.
  */
 export default function IndicatorsMenu({ enabled, onToggle, btnClass }: { enabled: Record<IndicatorId, boolean>; onToggle: (id: IndicatorId) => void; btnClass: string }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const ex = chartExtras(lang);
   const [open, setOpen] = useState(false);
   const count = INDICATORS.filter((i) => i.status === "active" && enabled[i.id]).length;
   const groups: { key: "overlay" | "pane"; label: string }[] = [
@@ -48,7 +49,7 @@ export default function IndicatorsMenu({ enabled, onToggle, btnClass }: { enable
                     onClick={() => onToggle(i.id)}
                     className={`flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-sm text-start ${usable ? "hover:bg-gold/10" : "opacity-60 cursor-not-allowed"}`}
                   >
-                    <span>{i.label}</span>
+                    <span>{i.extra ? ex[i.extra] : i.label}</span>
                     {usable ? (
                       <span className={`h-4 w-8 rounded-full border border-line p-0.5 transition-colors ${on ? "bg-gold/70" : "bg-surface-raised"}`} aria-hidden="true">
                         <span className={`block h-3 w-3 rounded-full bg-text transition-transform ${on ? "translate-x-4 rtl:-translate-x-4" : ""}`} />
@@ -63,7 +64,7 @@ export default function IndicatorsMenu({ enabled, onToggle, btnClass }: { enable
           </ul>
         </div>
       ))}
-      <p className="mt-2 border-t border-line pt-2 text-xs text-text-muted">{t("charts.ind.note")}</p>
+      <p className="mt-2 border-t border-line pt-2 text-xs text-text-muted">{ex.indNote}</p>
     </Popover>
   );
 }

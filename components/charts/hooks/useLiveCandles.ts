@@ -10,6 +10,7 @@ import type { Candle, ChartInterval } from "@/lib/marketDataTypes";
 import { createKlineStream, type StreamStatus } from "@/lib/klineStream";
 import { applyLiveKline } from "@/lib/chartLive";
 import { EMA_DEFS } from "@/lib/chartIndicators";
+import { paintOverlays, updateExtrasLive } from "@/components/charts/hooks/indicatorSeries";
 import { candleColors, withAlpha } from "@/lib/chartSettings";
 import { themeColors, toTime, type ChartCore } from "@/components/charts/hooks/chartCore";
 
@@ -48,6 +49,8 @@ export function useLiveCandles(
             const lastPt = pts[pts.length - 1];
             if (lastPt && toTime(lastPt.time) === time) core.emaSeriesRef.current[e.period]?.update({ time, value: lastPt.value });
           }
+          updateExtrasLive(core, r.candles);
+          if (r.kind === "append") paintOverlays(core, r.candles);
           if (r.kind === "append") core.primitiveRef.current?.setState({ times: r.candles.map((c) => Math.floor(c.openTime / 1000)) });
         } catch {
           resync(sym, tf); // the chart rejected an out-of-order point: rebuild from history instead of drifting

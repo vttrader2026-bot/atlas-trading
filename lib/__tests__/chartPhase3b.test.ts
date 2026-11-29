@@ -36,10 +36,12 @@ describe("volume panel: hidden by default (Phase 3B)", () => {
   it("the settings menu records the choice when volume is toggled", () => {
     expect(readFileSync("components/charts/workspace/SettingsMenu.tsx", "utf8")).toContain("onChange({ volume: v, volumeChosen: true })");
   });
-  it("toggling never refetches or reconnects: volume is applied by useChartInstance.applyAppearance only", () => {
+  it("toggling never refetches or reconnects: volume is applied by useChartInstance.applyAppearance only (through layoutSubPanes, which also owns RSI and MACD)", () => {
     const inst = readFileSync("components/charts/hooks/useChartInstance.ts", "utf8");
-    expect(inst).toContain("if (s.volume && !core.volumeSeriesRef.current)");
-    expect(inst).toContain("chart.removePane(1)");
+    expect(inst).toContain("layoutSubPanes(core)");
+    const panes = readFileSync("components/charts/hooks/indicatorSeries.ts", "utf8");
+    expect(panes).toContain("s.volume && \"volume\"");
+    expect(panes).toContain("chart.removePane(");
     const data = readFileSync("components/charts/hooks/useChartData.ts", "utf8");
     expect(data).not.toMatch(/\[[^\]]*settings[^\]]*\]/);
     const live = readFileSync("components/charts/hooks/useLiveCandles.ts", "utf8");

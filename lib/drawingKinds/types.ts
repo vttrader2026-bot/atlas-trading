@@ -2,7 +2,7 @@
 // Everything here is dependency-free so kind modules, the engine, the painter
 // and lib/chartDrawings.ts can all import it without cycles.
 
-export type Tool = "cursor" | "trend" | "hline" | "vline" | "rect" | "zone" | "brush" | "text" | "measure";
+export type Tool = "cursor" | "trend" | "hline" | "vline" | "rect" | "zone" | "fib" | "long" | "brush" | "text" | "measure";
 export type Pt = { time: number; price: number };
 export type DrawingDraft =
   | { kind: "hline"; price: number }
@@ -11,6 +11,10 @@ export type DrawingDraft =
   | { kind: "rect"; a: Pt; b: Pt }
   /** Support/resistance zone: a price band that spans the full chart width. */
   | { kind: "zone"; top: number; bottom: number }
+  /** Fibonacci retracement between two anchors (0 at b, 1 at a). */
+  | { kind: "fib"; a: Pt; b: Pt }
+  /** Spot long plan: a box between two times with an entry, a stop below it and a target above it. */
+  | { kind: "long"; t1: number; t2: number; entry: number; stop: number; target: number }
   | { kind: "brush"; pts: Pt[] }
   | { kind: "text"; at: Pt; text: string };
 export type Drawing = DrawingDraft & { id: string };
@@ -19,6 +23,8 @@ export type Geo =
   | { id: string; kind: "vline"; x: number }
   | { id: string; kind: "trend" | "rect"; x1: number; y1: number; x2: number; y2: number }
   | { id: string; kind: "zone"; y1: number; y2: number }
+  | { id: string; kind: "fib"; x1: number; y1: number; x2: number; y2: number; levels: { r: number; y: number; price: number }[] }
+  | { id: string; kind: "long"; x1: number; x2: number; yEntry: number; yStop: number; yTarget: number; entry: number; stop: number; target: number }
   | { id: string; kind: "brush"; pts: [number, number][] }
   | { id: string; kind: "text"; x: number; y: number; w: number; h: number; text: string };
 export type Handle = { name: string; x: number; y: number };

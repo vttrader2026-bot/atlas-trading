@@ -73,6 +73,19 @@ export function calcRSI(candles: Candle[], period = 14): IndicatorPoint[] {
   return out;
 }
 
+/** Simple moving average of closes: one point per candle from index `period - 1` onward (never padded). */
+export function calcSMA(candles: Candle[], period: number): IndicatorPoint[] {
+  if (period < 1 || candles.length < period) return [];
+  const out: IndicatorPoint[] = [];
+  let sum = 0;
+  for (let i = 0; i < candles.length; i++) {
+    sum += candles[i].close;
+    if (i >= period) sum -= candles[i - period].close;
+    if (i >= period - 1) out.push({ time: candles[i].openTime, value: sum / period });
+  }
+  return out;
+}
+
 export type MACDResult = {
   macd: IndicatorPoint[];
   signal: IndicatorPoint[];

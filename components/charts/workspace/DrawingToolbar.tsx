@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import type { Tool } from "@/lib/chartDrawings";
 import Popover from "@/components/charts/workspace/Popover";
+import { chartExtras } from "@/lib/chartExtras";
 import { Icons, type IconName } from "@/components/charts/workspace/icons";
 
 export type DrawingToolbarProps = {
@@ -31,6 +32,8 @@ const TOOLS: { id: Tool; icon: IconName }[] = [
   { id: "vline", icon: "vline" },
   { id: "rect", icon: "rect" },
   { id: "zone", icon: "zone" },
+  { id: "fib", icon: "fib" },
+  { id: "long", icon: "long" },
   { id: "brush", icon: "brush" },
   { id: "text", icon: "text" },
   { id: "measure", icon: "measure" },
@@ -42,7 +45,8 @@ const TOOLS: { id: Tool; icon: IconName }[] = [
  * (touch friendly); tooltips show on hover/focus and every button also has an aria-label and title.
  */
 export default function DrawingToolbar(p: DrawingToolbarProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const ex = chartExtras(lang);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [tipState, setTipState] = useState<{ label: string; hint?: string; left: number; top: number; rtl: boolean } | null>(null);
 
@@ -70,7 +74,7 @@ export default function DrawingToolbar(p: DrawingToolbarProps) {
       aria-orientation="vertical"
       className="flex shrink-0 flex-row items-center gap-0.5 overflow-x-auto border-b border-line bg-surface px-1.5 py-1 sm:w-11 sm:min-h-0 sm:flex-col sm:overflow-y-auto sm:overflow-x-hidden sm:border-b-0 sm:border-e sm:px-1 sm:py-2"
     >
-      {TOOLS.map((tl) => btn(tl.id, tl.icon, t(`charts.tool.${tl.id}`), { active: p.tool === tl.id, pressed: p.tool === tl.id, hint: t(`charts.hint.${tl.id}`), onClick: () => p.onTool(tl.id) }))}
+      {TOOLS.map((tl) => btn(tl.id, tl.icon, tl.id === "fib" ? ex.fibTool : tl.id === "long" ? ex.longTool : t(`charts.tool.${tl.id}`), { active: p.tool === tl.id, pressed: p.tool === tl.id, hint: tl.id === "fib" ? ex.fibHint : tl.id === "long" ? ex.longHint : t(`charts.hint.${tl.id}`), onClick: () => p.onTool(tl.id) }))}
       {sep("s1")}
       {btn("zin", "zoomIn", t("charts.zoomIn"), { onClick: p.onZoomIn })}
       {btn("zout", "zoomOut", t("charts.zoomOut"), { onClick: p.onZoomOut })}

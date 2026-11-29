@@ -8,10 +8,11 @@
 
 import { useCallback, useEffect, useState, type RefObject } from "react";
 import type { ISeriesApi } from "lightweight-charts";
-import { EMA_COLORS, EMA_DEFS } from "@/lib/chartIndicators";
+import { EMA_COLORS, EMA_DEFS, EXTRA_COLORS } from "@/lib/chartIndicators";
 import { candleColors, candleOptionsFor, chartOptionsFor, withAlpha } from "@/lib/chartSettings";
 import { DrawingsPrimitive } from "@/components/charts/drawingsPrimitive";
 import { themeColors, toTime, type ChartCore } from "@/components/charts/hooks/chartCore";
+import { layoutSubPanes } from "@/components/charts/hooks/indicatorSeries";
 
 export function useChartInstance(core: ChartCore, containerRef: RefObject<HTMLDivElement | null>) {
   const [chartReady, setChartReady] = useState(false);
@@ -28,17 +29,8 @@ export function useChartInstance(core: ChartCore, containerRef: RefObject<HTMLDi
     candles.applyOptions(candleOptionsFor(s, theme));
     for (const e of EMA_DEFS) core.emaSeriesRef.current[e.period]?.applyOptions({ color: EMA_COLORS[e.period] || theme.gold });
 
-    // Volume lives in its own pane below the price pane; the setting adds or removes that pane.
-    if (s.volume && !core.volumeSeriesRef.current) {
-      core.volumeSeriesRef.set(chart.addSeries(lwc.HistogramSeries, { priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false }, 1));
-    } else if (!s.volume && core.volumeSeriesRef.current) {
-      chart.removeSeries(core.volumeSeriesRef.current);
-      core.volumeSeriesRef.set(null);
-      if (chart.panes().length > 1) chart.removePane(1);
-    }
-    const panes = chart.panes();
-    panes[0]?.setStretchFactor(4);
-    panes[1]?.setStretchFactor(1);
+    // Volume, RSI and MACD each live in their own pane below the price pane; the settings and indicator toggles add or remove them.
+    layoutSubPanes(core);
     const volume = core.volumeSeriesRef.current;
     volume?.priceScale().applyOptions({ visible: s.priceScale, borderColor: theme.line, scaleMargins: { top: 0.12, bottom: 0 } });
     const colors = candleColors(s, theme);
@@ -71,6 +63,8 @@ export function useChartInstance(core: ChartCore, containerRef: RefObject<HTMLDi
         );
       }
 
+      core.smaSeriesRef.set(chart.addSeries(lwc.LineSeries, { color: EXTRA_COLORS.sma, lineWidth: 1, visible: core.indicatorsRef.current.sma, priceLineVisible: false, lastValueVisible: false }, 0));
+
       const primitive = new DrawingsPrimitive();
       candles.attachPrimitive(primitive);
 
@@ -97,6 +91,12 @@ export function useChartInstance(core: ChartCore, containerRef: RefObject<HTMLDi
       core.candleSeriesRef.set(null);
       core.volumeSeriesRef.set(null);
       core.emaSeriesRef.set({});
+      core.smaSeriesRef.set(null);
+      core.rsiSeriesRef.set(null);
+      core.macdSeriesRef.set(null);
+      core.markersRef.set(null);
+      core.levelLinesRef.set([]);
+      core.panesKeyRef.set("");
       setChartReady(false);
     };
   }, [core, containerRef, applyAppearance]);

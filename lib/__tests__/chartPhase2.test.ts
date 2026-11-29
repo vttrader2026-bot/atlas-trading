@@ -198,11 +198,11 @@ describe("settings", () => {
 });
 
 describe("indicators foundation, ohlc and viewport", () => {
-  it("only EMAs are active; RSI/MACD/SMA are marked as coming later", () => {
-    expect(canToggle("ema20")).toBe(true);
-    for (const id of ["sma", "rsi", "macd"] as const) expect(canToggle(id)).toBe(false);
-    expect(upcomingIndicators().length).toBe(3);
-    expect(INDICATORS.length).toBe(6);
+  it("EMA, SMA, RSI, MACD and the two analysis overlays are all active; nothing is left as coming soon", () => {
+    for (const id of ["ema20", "ema50", "ema200", "sma", "rsi", "macd", "structure", "zones"] as const) expect(canToggle(id)).toBe(true);
+    expect(upcomingIndicators().length).toBe(0);
+    expect(INDICATORS.length).toBe(8);
+    expect(INDICATORS.filter((i) => i.group === "pane").map((i) => i.id)).toEqual(["rsi", "macd"]);
   });
   it("formats volume", () => {
     expect(formatVolume(1_500_000)).toMatch(/1\.5/);

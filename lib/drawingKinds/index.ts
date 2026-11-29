@@ -10,6 +10,8 @@ import { vline } from "./vline";
 import { trend } from "./trend";
 import { rect } from "./rect";
 import { zone } from "./zone";
+import { fib } from "./fib";
+import { long } from "./long";
 import { brush } from "./brush";
 import { text } from "./text";
 import { cursorTool } from "./cursor";
@@ -21,10 +23,12 @@ export { measureTool, paintMeasure, type MeasureReadout } from "./measure";
 export { brushDraft, brushPoints } from "./brush";
 export { isDegenerateRect } from "./rect";
 export { isDegenerateTrend } from "./trend";
+export { FIB_LEVELS, fibPrice } from "./fib";
+export { LONG_DEFAULT_RR, longStats } from "./long";
 export * from "./geometry";
 
 /** Every drawing kind, keyed by its `kind`. The compiler enforces that none is missing. */
-export const KINDS: { [K in DrawingKind]: KindDef<K> } = { hline, vline, trend, rect, zone, brush, text };
+export const KINDS: { [K in DrawingKind]: KindDef<K> } = { hline, vline, trend, rect, zone, fib, long, brush, text };
 
 /** The generic definition used for dispatch on a runtime `kind`. */
 export function defOf(kind: DrawingKind): KindDef {
@@ -40,6 +44,8 @@ export const TOOL_GESTURES: Record<Tool, ToolGesture> = {
   trend: trend.gesture,
   rect: rect.gesture,
   zone: zone.gesture,
+  fib: fib.gesture,
+  long: long.gesture,
   brush: brush.gesture,
   text: text.gesture,
 };

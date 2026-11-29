@@ -61,8 +61,8 @@ function recorder() {
   return { ctx, calls, props };
 }
 
-const ALL_TOOLS: Tool[] = ["cursor", "trend", "hline", "vline", "rect", "zone", "brush", "text", "measure"];
-const KIND_IDS: DrawingKind[] = ["hline", "vline", "trend", "rect", "zone", "brush", "text"];
+const ALL_TOOLS: Tool[] = ["cursor", "trend", "hline", "vline", "rect", "zone", "fib", "long", "brush", "text", "measure"];
+const KIND_IDS: DrawingKind[] = ["hline", "vline", "trend", "rect", "zone", "fib", "long", "brush", "text"];
 
 const samples: Record<DrawingKind, Drawing> = {
   hline: { id: "h", kind: "hline", price: 100 },
@@ -70,18 +70,20 @@ const samples: Record<DrawingKind, Drawing> = {
   trend: { id: "t", kind: "trend", a: P(50, 90), b: P(150, 110) },
   rect: { id: "r", kind: "rect", a: P(50, 90), b: P(150, 110) },
   zone: { id: "z", kind: "zone", top: 110, bottom: 90 },
+  fib: { id: "f", kind: "fib", a: P(50, 90), b: P(150, 110) },
+  long: { id: "l", kind: "long", t1: 50, t2: 150, entry: 100, stop: 95, target: 110 },
   brush: { id: "b", kind: "brush", pts: [P(10, 100), P(20, 101), P(30, 99)] },
   text: { id: "x", kind: "text", at: P(100, 100), text: "Hello" },
 };
 const geo = (d: Drawing): Geo => projectDrawing(d, xOf, yOf) as Geo;
 
 describe("registry shape", () => {
-  it("has exactly the seven drawing kinds, each keyed by its own kind", () => {
+  it("has exactly the nine drawing kinds, each keyed by its own kind", () => {
     expect(Object.keys(KINDS).sort()).toEqual([...KIND_IDS].sort());
     for (const k of KIND_IDS) expect(KINDS[k].kind).toBe(k);
   });
 
-  it("covers all 9 tools: seven drawing tools plus cursor and measure", () => {
+  it("covers all 11 tools: nine drawing tools plus cursor and measure", () => {
     expect(Object.keys(TOOL_GESTURES).sort()).toEqual([...ALL_TOOLS].sort());
     expect(ALL_TOOLS.filter(isDrawingTool).sort()).toEqual([...KIND_IDS].sort());
     expect(isDrawingTool("cursor")).toBe(false);
@@ -449,7 +451,93 @@ describe("registry-wide guarantees", () => {
     }
   });
   it("no persistence, styling or new tools were added", () => {
-    expect(Object.keys(KINDS)).toHaveLength(7);
+    expect(Object.keys(KINDS)).toHaveLength(9); // seven original kinds + Fibonacci retracement + spot long position
     for (const f of ["types", "index"]) expect(src(`lib/drawingKinds/${f}.ts`)).not.toMatch(/localStorage|fetch\(|style\??:/);
+  });
+});
+
+describe("fib (Fibonacci retracement)", () => {
+  it("puts level 0 at the second point and level 1 at the first, with the standard ratios between", async () => {
+    const { FIB_LEVELS, fibPrice } = await import("@/lib/drawingKinds");
+    expect([...FIB_LEVELS]).toEqual([0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]);
+    expect(fibPrice(90, 110, 0)).toBe(110);
+    expect(fibPrice(90, 110, 1)).toBe(90);
+    expect(fibPrice(90, 110, 0.5)).toBe(100);
+    expect(fibPrice(110, 90, 0.5)).toBe(100); // drawn top-down gives the same midpoint
+  });
+  it("projects seven levels, is selectable on a level line and drops flat or zero-width drawings", () => {
+    const g = geo(samples.fib) as Extract<Geo, { kind: "fib" }>;
+    expect(g.levels).toHaveLength(7);
+    expect(KINDS.fib.hit(g, 100, g.levels[3].y, 6)).toBe(0);
+    expect(KINDS.fib.hit(g, 100, g.levels[6].y + 300, 6)).toBeGreaterThan(100);
+    expect(KINDS.fib.isDegenerate?.({ kind: "fib", a: P(50, 100), b: P(150, 100) })).toBe(true);
+    expect(KINDS.fib.isDegenerate?.({ kind: "fib", a: P(50, 90), b: P(50, 110) })).toBe(true);
+    expect(KINDS.fib.isDegenerate?.({ kind: "fib", a: P(50, 90), b: P(150, 110) })).toBe(false);
+  });
+  it("edits one anchor at a time and paints without throwing", () => {
+    const d = samples.fib as Extract<Drawing, { kind: "fib" }>;
+    expect(KINDS.fib.edit?.(d, "b", P(160, 120))?.b).toEqual(P(160, 120));
+    expect(KINDS.fib.edit?.(d, "nope", P(1, 1))).toBeNull();
+    const { ctx, calls } = recorder();
+    KINDS.fib.paint(ctx, geo(d) as never, { selected: false, dashed: false }, ENV);
+    expect(calls.filter((c) => c.startsWith("fillText(")).length).toBe(7);
+  });
+});
+
+describe("long (spot long position)", () => {
+  const d = samples.long as Extract<Drawing, { kind: "long" }>;
+  it("computes reward %, risk % and reward:risk", async () => {
+    const { longStats } = await import("@/lib/drawingKinds");
+    const s = longStats(100, 95, 110);
+    expect(s.rewardPct).toBeCloseTo(10, 6);
+    expect(s.riskPct).toBeCloseTo(5, 6);
+    expect(s.rr).toBeCloseTo(2, 6);
+    expect(longStats(100, 100, 110).rr).toBe(0);
+  });
+  it("is spot-only: valid only with stop < entry < target, all positive", () => {
+    const ok = KINDS.long.validate;
+    expect(ok(d)).toBe(true);
+    expect(ok({ ...d, stop: 100 })).toBe(false);
+    expect(ok({ ...d, stop: 101 })).toBe(false);
+    expect(ok({ ...d, target: 100 })).toBe(false);
+    expect(ok({ ...d, target: 90 })).toBe(false); // a target below the entry would be a short
+    expect(ok({ ...d, stop: 0 })).toBe(false);
+    expect(ok({ ...d, t1: NaN })).toBe(false);
+  });
+  it("builds a plan from a drag: up sets the target (stop at 1:2), down sets the stop (target at 2R)", () => {
+    const up = KINDS.long.fromAnchors?.(P(50, 100), P(150, 110)) as Extract<Drawing, { kind: "long" }>;
+    expect([up.entry, up.target, up.stop]).toEqual([100, 110, 95]);
+    const down = KINDS.long.fromAnchors?.(P(50, 100), P(150, 96)) as Extract<Drawing, { kind: "long" }>;
+    expect([down.entry, down.stop, down.target]).toEqual([100, 96, 108]);
+    expect(KINDS.long.validate(up) && KINDS.long.validate(down)).toBe(true);
+    const flat = KINDS.long.fromAnchors?.(P(50, 100), P(150, 100)) as Extract<Drawing, { kind: "long" }>;
+    expect(KINDS.long.isDegenerate?.(flat)).toBe(true); // no price distance: ignored
+    expect(KINDS.long.isDegenerate?.({ ...d, t2: d.t1 })).toBe(true);
+    expect(KINDS.long.draftAnchor?.(up)).toEqual(P(50, 100));
+  });
+  it("edits each handle and moves as a whole (levels and times together)", () => {
+    expect(KINDS.long.edit?.(d, "target", P(150, 120))?.target).toBe(120);
+    expect(KINDS.long.edit?.(d, "stop", P(150, 90))?.stop).toBe(90);
+    expect(KINDS.long.edit?.(d, "entry", P(150, 102))?.entry).toBe(102);
+    expect(KINDS.long.edit?.(d, "end", P(180, 100))?.t2).toBe(180);
+    expect(KINDS.long.edit?.(d, "nope", P(1, 1))).toBeNull();
+    const m = KINDS.long.move(d, 1, 5, times);
+    expect([m.entry, m.stop, m.target]).toEqual([105, 100, 115]);
+    expect(m.t1).not.toBe(d.t1);
+  });
+  it("projects, offers four handles, is selectable on its lines and paints three labels", () => {
+    const g = geo(d) as Extract<Geo, { kind: "long" }>;
+    expect(KINDS.long.handles(g).map((h) => h.name).sort()).toEqual(["end", "entry", "stop", "target"]);
+    expect(KINDS.long.hit(g, (g.x1 + g.x2) / 2, g.yEntry, 6)).toBe(0);
+    expect(KINDS.long.hit(g, (g.x1 + g.x2) / 2, g.yTarget - 300, 6)).toBeGreaterThan(100);
+    expect(KINDS.long.inside?.(g, (g.x1 + g.x2) / 2, (g.yEntry + g.yTarget) / 2)).toBe(true);
+    const { ctx, calls } = recorder();
+    KINDS.long.paint(ctx, g as never, { selected: true, dashed: false }, ENV);
+    const texts = calls.filter((c) => c.startsWith("fillText("));
+    expect(texts).toHaveLength(3);
+    const all = texts.join("|");
+    expect(all).toMatch(/TP .*\+10\.00%/);
+    expect(all).toMatch(/SL .*5\.00%/);
+    expect(all).toContain("R:R 2.00");
   });
 });

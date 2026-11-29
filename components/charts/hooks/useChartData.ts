@@ -11,8 +11,8 @@ import { calcEMA } from "@/lib/indicators";
 import type { Candle, ChartInterval } from "@/lib/marketDataTypes";
 import { fetchCandles } from "@/lib/chartCandlesApi";
 import { EMA_DEFS } from "@/lib/chartIndicators";
-import { candleColors, withAlpha } from "@/lib/chartSettings";
-import { themeColors, toTime, type ChartCore } from "@/components/charts/hooks/chartCore";
+import { toTime, type ChartCore } from "@/components/charts/hooks/chartCore";
+import { clearExtras, paintExtras } from "@/components/charts/hooks/indicatorSeries";
 
 export type LoadState = { status: "loading" } | { status: "ready"; stale: boolean } | { status: "error"; code: string };
 
@@ -30,12 +30,11 @@ export function useChartData(core: ChartCore, p: { ready: boolean; chartReady: b
     (candles: Candle[], fit: boolean) => {
       const cs = core.candleSeriesRef.current;
       if (!cs) return;
-      const colors = candleColors(core.settingsRef.current, themeColors());
       cs.setData(candles.map((c) => ({ time: toTime(c.openTime), open: c.open, high: c.high, low: c.low, close: c.close })));
-      core.volumeSeriesRef.current?.setData(candles.map((c) => ({ time: toTime(c.openTime), value: c.volume, color: withAlpha(c.close >= c.open ? colors.up : colors.down) })));
       for (const e of EMA_DEFS) {
         core.emaSeriesRef.current[e.period]?.setData(calcEMA(candles, e.period).map((pt) => ({ time: toTime(pt.time), value: pt.value })));
       }
+      paintExtras(core, candles); // volume, SMA, RSI, MACD and the structure / S-R overlays
       core.primitiveRef.current?.setState({ times: candles.map((c) => Math.floor(c.openTime / 1000)) });
       const lastClose = candles[candles.length - 1]?.close;
       if (lastClose) {
@@ -58,6 +57,7 @@ export function useChartData(core: ChartCore, p: { ready: boolean; chartReady: b
     core.candlesRef.set([]);
     core.candleSeriesRef.current?.setData([]);
     core.volumeSeriesRef.current?.setData([]);
+    clearExtras(core);
     for (const e of EMA_DEFS) core.emaSeriesRef.current[e.period]?.setData([]);
     core.primitiveRef.current?.setState({ times: [], draft: null, measure: null });
 
