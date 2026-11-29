@@ -14,6 +14,8 @@ import InvestorSection from "@/components/home/InvestorSection";
 import HomeSection from "@/components/home/HomeSection";
 import HomeVideos from "@/components/home/HomeVideos";
 import ElitePhone from "@/components/elite/ElitePhone";
+import BorderBeam from "@/components/magic/BorderBeam";
+import "@/components/magic/magic.css";
 
 export default function Home() {
   const { t } = useLanguage();
@@ -34,7 +36,7 @@ export default function Home() {
             <div>
               <span className="home-rise inline-flex items-center gap-2 text-label px-3 py-1.5 rounded-full border border-line bg-surface/70">
                 <span className="w-1.5 h-1.5 rounded-full bg-bull animate-pulse" />
-                {t("homeV2.hero.eyebrow")}
+                <span className="magic-shiny-text">{t("homeV2.hero.eyebrow")}</span>
               </span>
               <h1 className="home-rise mt-6 text-5xl sm:text-6xl lg:text-7xl leading-[1.02] tracking-tight font-bold" style={{ animationDelay: "0.08s" }}>
                 {t("home.heroLine1")}
@@ -47,7 +49,7 @@ export default function Home() {
                 {t("home.heroBody")}
               </p>
               <div className="home-rise mt-10 flex flex-wrap gap-3" style={{ animationDelay: "0.24s" }}>
-                <Link href="/workflow" className="btn-primary !px-7 !py-3.5 text-base">{t("homeV2.hero.exploreCta")}</Link>
+                <Link href="/workflow" className="btn-primary magic-shimmer !px-7 !py-3.5 text-base">{t("homeV2.hero.exploreCta")}</Link>
                 {signedIn ? (
                   <Link href="/analyzer" className="btn-secondary !px-7 !py-3.5 text-base">{t("homeV2.hero.openAnalyzerCta")}</Link>
                 ) : (
@@ -97,6 +99,7 @@ export default function Home() {
       {/* {t("eliteSection.eyebrow")} */}
       <section id="elite" className="max-w-6xl mx-auto px-6 pb-20 sm:pb-28">
         <div className="card card-accent relative overflow-hidden p-6 sm:p-10 lg:p-14">
+          <BorderBeam />
           <div aria-hidden className="pointer-events-none absolute -top-32 start-1/3 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,color-mix(in_srgb,var(--gold)_16%,transparent),transparent)] blur-2xl" />
           <div className="relative grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
             <div className="flex flex-col">
@@ -141,7 +144,7 @@ export default function Home() {
               </div>
 
               <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
-                <Link href="/elite" className="btn-primary inline-flex items-center gap-1.5 !px-8 !py-3.5 text-base">
+                <Link href="/elite" className="btn-primary magic-shimmer inline-flex items-center gap-1.5 !px-8 !py-3.5 text-base">
                   {t("eliteSection.cta")}
                   <span aria-hidden className="rtl:rotate-180">{"→"}</span>
                 </Link>

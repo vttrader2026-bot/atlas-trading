@@ -1,0 +1,54 @@
+/* Small Magic UI-style effects, pure CSS (no dependency). Decorative only: they never change layout,
+   text, or behaviour, and every animation is switched off for prefers-reduced-motion. */
+
+/* Shimmer Button: a soft light sweep across a primary CTA. */
+.magic-shimmer { position: relative; overflow: hidden; isolation: isolate; }
+.magic-shimmer::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 45%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
+  transform: translateX(-130%) skewX(-18deg);
+  animation: magicShimmer 4.5s ease-in-out 1.2s infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+[dir="rtl"] .magic-shimmer::after { animation-name: magicShimmerRtl; }
+@keyframes magicShimmer { 0%, 55% { transform: translateX(-130%) skewX(-18deg); } 100% { transform: translateX(330%) skewX(-18deg); } }
+@keyframes magicShimmerRtl { 0%, 55% { transform: translateX(130%) skewX(18deg); } 100% { transform: translateX(-330%) skewX(18deg); } }
+
+/* Animated Shiny Text: a highlight passes over the label; the text colour is otherwise unchanged. */
+.magic-shiny-text {
+  background-image: linear-gradient(110deg, var(--text-muted) 38%, var(--gold) 50%, var(--text-muted) 62%);
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: magicShiny 5s ease-in-out 1.5s infinite;
+}
+@keyframes magicShiny { 0%, 40% { background-position: 120% 0; } 100% { background-position: -20% 0; } }
+
+/* Border Beam: a thin gold light travelling around a card border. */
+@property --magic-beam-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.magic-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(from var(--magic-beam-angle), transparent 0deg 300deg, color-mix(in srgb, var(--gold) 85%, transparent) 345deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: magicBeam 9s linear infinite;
+}
+@keyframes magicBeam { to { --magic-beam-angle: 360deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .magic-shimmer::after, .magic-beam { animation: none; display: none; }
+  .magic-shiny-text { animation: none; background-image: none; -webkit-text-fill-color: currentColor; color: var(--text-muted); }
+}
