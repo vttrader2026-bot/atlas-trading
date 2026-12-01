@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n";
 import { IconOverview, IconJournal, IconWatchlist, IconRisk } from "@/components/icons";
-import InvestorPhone from "@/components/home/InvestorPhone";
+import InvestorWalkthrough from "@/components/home/InvestorWalkthrough";
 
 export default function InvestorSection() {
   const { t } = useLanguage();
@@ -34,9 +34,9 @@ export default function InvestorSection() {
         </div>
       </div>
 
-      {/* HOME-PHONE-v1: smartphone showcase with clearly labeled DEMO data (replaces the earlier decorative card). */}
+      {/* HOME-PHONE-v1 + INVESTOR-WALKTHROUGH-v1: guided phone walkthrough with clearly labeled DEMO data. */}
       <Link href="/investor" aria-label={t("investor.homeCta")} className="lg:col-span-2 home-rise flex items-center justify-center rounded-2xl border border-line bg-surface p-6 sm:p-7" style={{ animationDelay: "80ms" }}>
-        <InvestorPhone />
+        <InvestorWalkthrough />
       </Link>
     </div>
   );

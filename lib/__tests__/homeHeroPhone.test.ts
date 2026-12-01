@@ -30,7 +30,7 @@ describe("same virtual iPhone as the Investor section", () => {
   it("is a separate component: the Investor phone and section are not changed by it", () => {
     expect(investor).not.toMatch(/HeroPhone|demoHero/);
     const sec = read("components/home/InvestorSection.tsx");
-    expect(sec).toContain("<InvestorPhone");
+    expect(sec).toContain("<InvestorWalkthrough"); // walkthrough version; InvestorPhone itself stays as the Studio still
     expect(sec).not.toMatch(/HeroPhone|demoHero/);
   });
   it("demoInvestor.ts stays private to the Investor phone", () => {
@@ -41,9 +41,9 @@ describe("same virtual iPhone as the Investor section", () => {
 describe("hero placement", () => {
   const page = read("app/page.tsx");
   it("the hero shows the phone beside the headline and CTAs, after them in the source (mobile: text first)", () => {
-    expect(page).toContain("<HeroPhone />");
+    expect(page).toContain("<HeroWalkthrough />");
     expect(page).not.toContain("<HeroBoard");
-    const h1 = page.indexOf("<h1"), cta = page.indexOf("homeV2.hero.exploreCta"), phone = page.indexOf("<HeroPhone />");
+    const h1 = page.indexOf("<h1"), cta = page.indexOf("homeV2.hero.exploreCta"), phone = page.indexOf("<HeroWalkthrough />");
     expect(h1).toBeGreaterThan(0);
     expect(cta).toBeGreaterThan(h1);
     expect(phone).toBeGreaterThan(cta);
@@ -64,7 +64,7 @@ describe("hero placement", () => {
   });
   it("only the hero imports the hero demo data", () => {
     const users = [...walk("app"), ...walk("components"), ...walk("lib")].filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("__tests__") && f !== "lib/demoHero.ts");
-    expect(users.filter((f) => /demoHero/.test(read(f)))).toEqual(["components/home/HeroPhone.tsx"]);
+    expect(users.filter((f) => /demoHero/.test(read(f)))).toEqual(["components/home/HeroPhone.tsx", "components/home/HeroWalkthrough.tsx"]);
   });
 });
 

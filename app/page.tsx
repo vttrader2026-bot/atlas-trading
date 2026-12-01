@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { useLanguage } from "@/lib/i18n";
 import { useHomeMarket, useMarketOverview, useIntelAssets, useLatestTrades } from "@/lib/useHomeData";
-import HeroPhone from "@/components/home/HeroPhone";
+import HeroWalkthrough from "@/components/home/HeroWalkthrough";
 import MarketStrip from "@/components/home/MarketStrip";
 import ProductShowcase from "@/components/home/ProductShowcase";
 import IntelSection from "@/components/home/IntelSection";
@@ -57,7 +57,7 @@ export default function Home() {
                 )}
               </div>
             </div>
-            <HeroPhone />
+            <HeroWalkthrough />
           </div>
         </div>
       </section>

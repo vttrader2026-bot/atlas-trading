@@ -46,7 +46,7 @@ describe("demo data is labeled and isolated", () => {
   it("only the phone imports the demo data; real Investor code never does", () => {
     const users = [...walk("app"), ...walk("components"), ...walk("lib")].filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes("__tests__") && f !== "lib/demoInvestor.ts");
     const importing = users.filter((f) => /demoInvestor|DEMO_MRU_RATE/.test(read(f)));
-    expect(importing).toEqual(["components/home/InvestorPhone.tsx"]);
+    expect(importing).toEqual(["components/home/InvestorPhone.tsx", "components/home/InvestorWalkthrough.tsx"]);
   });
   it("the demo rate is not a rate source: the real currency code and FX route do not reference it", () => {
     for (const f of ["lib/investor/currency.ts", "lib/fxRate.ts", "app/api/fx/usd-mru/route.ts", "components/investor/currency.tsx"]) expect(read(f)).not.toMatch(/DEMO|demoInvestor/);
@@ -64,7 +64,7 @@ describe("demo data is labeled and isolated", () => {
   });
   it("the homepage section keeps its feature card and CTA and no longer shows the old illustration", () => {
     const sec = read("components/home/InvestorSection.tsx");
-    expect(sec).toContain("<InvestorPhone");
+    expect(sec).toContain("<InvestorWalkthrough");
     expect(sec).toContain('href="/investor"');
     expect(sec).not.toContain("homeIllustration");
     expect(sec).not.toMatch(/\$\s?\d/);
