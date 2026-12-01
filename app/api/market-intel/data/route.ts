@@ -10,7 +10,16 @@ export const maxDuration = 30;
 
 const CACHE_KEY = "mi:cache:data";
 const CACHE_TTL_SEC = 300; // refresh every 5 minutes
-const CACHE_KEEP_SEC = 60 * 60; // keep a stale copy up to 1h as an outage fallback
+const CACHE_KEEP_SEC = 24 * 60 * 60; // keep a stale copy up to 24h as an outage fallback
+const TICKER_TIMEOUT_MS = 8_000; // Binance ticker request: give up and use the cached copy
+const BUILD_TIMEOUT_MS = 22_000; // whole rebuild, safely inside maxDuration (30s) so the route still answers in JSON
+
+/** Rejects after `ms` (the underlying request is not aborted, only abandoned). */
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms} ms`)), ms); });
+  return Promise.race([p, limit]).finally(() => clearTimeout(timer));
+}
 
 type Dataset = {
   generatedAt: string;
@@ -23,7 +32,7 @@ type Dataset = {
 };
 
 async function buildDataset(): Promise<Dataset> {
-  const tickers = await getAllTickers24h();
+  const tickers = await withTimeout(getAllTickers24h(), TICKER_TIMEOUT_MS, "ticker request");
   const tickerMap = new Map(tickers.map((t) => [t.symbol, t]));
 
   const symbols = Array.from(new Set(["BTC", ...TRACKED_SYMBOLS]));
@@ -86,27 +95,34 @@ async function buildDataset(): Promise<Dataset> {
   };
 }
 
+const usable = (d: Dataset | null | undefined): d is Dataset => !!d && typeof d.generatedAt === "string" && Array.isArray(d.assets);
+
 export async function GET() {
   const redis = getRedis();
 
   try {
     if (redis) {
-      const cached = await redis.get<Dataset>(CACHE_KEY);
-      if (cached && Date.now() - new Date(cached.generatedAt).getTime() < CACHE_TTL_SEC * 1000) {
+      let cached: Dataset | null = null;
+      try { cached = await redis.get<Dataset>(CACHE_KEY); } catch (err) { console.error("market-intel cache read failed", err); } // a Redis problem is a cache miss, not an outage
+      if (usable(cached) && Date.now() - new Date(cached.generatedAt).getTime() < CACHE_TTL_SEC * 1000) {
         return NextResponse.json({ ...cached, cached: true }, { headers: cdnCache(60, 120) });
       }
     }
 
-    const data = await buildDataset();
+    const data = await withTimeout(buildDataset(), BUILD_TIMEOUT_MS, "dataset build");
     if (redis) {
-      await redis.set(CACHE_KEY, data, { ex: CACHE_KEEP_SEC });
+      try { await redis.set(CACHE_KEY, data, { ex: CACHE_KEEP_SEC }); } catch (err) { console.error("market-intel cache write failed", err); } // fresh data is still returned
     }
     return NextResponse.json({ ...data, cached: false }, { headers: cdnCache(60, 120) });
   } catch (err) {
     console.error("market-intel data route failed", err);
     if (redis) {
-      const stale = await redis.get<Dataset>(CACHE_KEY);
-      if (stale) return NextResponse.json({ ...stale, cached: true, stale: true });
+      try {
+        const stale = await redis.get<Dataset>(CACHE_KEY);
+        if (usable(stale)) return NextResponse.json({ ...stale, cached: true, stale: true });
+      } catch (e) {
+        console.error("market-intel stale read failed", e);
+      }
     }
     return NextResponse.json({ error: "market_data_unavailable" }, { status: 503 });
   }
