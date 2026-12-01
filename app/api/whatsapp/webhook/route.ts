@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { getRedis } from "@/lib/redis";
 import { notifyAdmin } from "@/lib/telegram";
 import {
-  answerToMediaPrompt, decide, detectLang, isResumeCommand, langFor, mediaPromptText, parseIncoming, parseOutbound, replyFor, verifySignature,
+  answerToMediaPrompt, decide, detectLang, isResumeCommand, isSilentMedia, isSilentOwnerRequest, langFor, mediaPromptText, parseIncoming, parseOutbound, replyFor, verifySignature,
   type Incoming, type Lang, type Outgoing,
 } from "@/lib/whatsappBot";
 
@@ -97,6 +97,11 @@ export async function POST(req: Request) {
       let paused = false;
       for (const k of inc.keys) if (await redis.get(`wa:manual:${k}`)) paused = true;
       if (paused) continue;
+
+      // Silent cases, before the daily cap so they never use up a reply: voice notes/audio are ignored completely;
+      // a bare "6" sends no WhatsApp reply but still alerts the owner. The seen key stays set, so Kapso retries stay silent too.
+      if (isSilentMedia(inc)) continue;
+      if (isSilentOwnerRequest(inc)) { await alertOwner(inc, redis, false); continue; }
 
       const day = new Date().toISOString().slice(0, 10);
       const capKey = `wa:cap:${inc.senderKey}:${day}`;

@@ -176,13 +176,70 @@ describe("webhook route", () => {
     expect(sent[1].body.text.body).toContain("14.99");
     expect(notify).not.toHaveBeenCalled();
   });
-  it("asking for the owner alerts the owner once, replies, and the bot keeps working", async () => {
-    await call(payload("h1", "6")); await call(payload("h2", "talk to a person")); await call(payload("h3", "price"));
+  it("asking for the owner in words alerts the owner once, replies, and the bot keeps working", async () => {
+    await call(payload("h1", "talk to a person")); await call(payload("h2", "I want a human")); await call(payload("h3", "price"));
     expect(sent).toHaveLength(3);
     expect(sent[0].body.text.body).toBe(replyFor("human", "en"));
     expect(sent[2].body.text.body).toContain("14.99");
     expect(notify).toHaveBeenCalledTimes(1);
     expect(notify.mock.calls[0][0]).toContain("22200000001");
+  });
+  it("a bare 6 sends no WhatsApp reply but still alerts the owner (once per window); the next message is answered", async () => {
+    await call(payload("s1", "6")); await call(payload("s2", " 6 "));
+    expect(sent).toHaveLength(0);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify.mock.calls[0][0]).toContain("22200000001");
+    expect(notify.mock.calls[0][0]).toContain("Message: 6");
+    await call(payload("s3", "price"));
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body.text.body).toContain("14.99");
+  });
+  it("other digits and text that merely contains 6 are unchanged", async () => {
+    await call(payload("t1", "5")); await call(payload("t2", "I need 6 coins"));
+    expect(sent).toHaveLength(2);
+    expect(sent[0].body.text.body).toBe(replyFor("feed", "en"));
+    expect(notify).not.toHaveBeenCalled();
+  });
+  it("a 6 sent while the attachment prompt is open is also silent, and 1 / 2 still answer that prompt", async () => {
+    await call(mediaPayload("u1", "image"));
+    await call(payload("u2", "6"));
+    expect(sent).toHaveLength(1);
+    expect(notify).toHaveBeenCalledTimes(1);
+    await call(payload("u3", "1"));
+    expect(sent[1].body.text.body).toBe(replyFor("menu", "en"));
+  });
+  it("voice notes and audio are ignored completely: no reply, no alert, no media state", async () => {
+    await call(mediaPayload("v1", "audio")); await call(mediaPayload("v2", "voice"));
+    expect(sent).toHaveLength(0);
+    expect(notify).not.toHaveBeenCalled();
+    expect([...mem.keys()].some((k) => k.startsWith("wa:media:"))).toBe(false);
+    await call(payload("v3", "1")); // no prompt is open: 1 is ELITE
+    expect(sent[0].body.text.body).toContain("14.99");
+    await call(payload("v4", "2")); // and 2 is the free account, not the owner
+    expect(sent[1].body.text.body).toBe(replyFor("free", "en"));
+    expect(notify).not.toHaveBeenCalled();
+  });
+  it("images, videos, documents and stickers keep the attachment prompt", async () => {
+    let i = 0;
+    for (const type of ["image", "video", "document", "sticker"]) await call(mediaPayload("w" + i++, type));
+    expect(sent).toHaveLength(4);
+    for (const m of sent) expect(m.body.text.body.startsWith(MEDIA_PROMPT.en)).toBe(true);
+  });
+  it("silent messages stay silent on Kapso retries and never use up the daily reply limit", async () => {
+    await call(mediaPayload("x1", "audio")); await call(mediaPayload("x1", "audio"));
+    await call(payload("x2", "6")); await call(payload("x2", "6"));
+    expect(sent).toHaveLength(0);
+    expect(notify).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 30; i++) { await call(mediaPayload("y" + i, "audio")); await call(payload("z" + i, "6")); }
+    expect([...mem.keys()].some((k) => k.startsWith("wa:cap:"))).toBe(false);
+    for (let i = 0; i < 20; i++) await call(payload("q" + i, "price"));
+    expect(sent).toHaveLength(20); // the full 20 replies are still available
+  });
+  it("the owner's manual takeover still silences everything, including the 6 alert", async () => {
+    await call(sentPayload("o1", "Hi, owner here", "22200000001", "business_app"), { event: "whatsapp.message.sent" });
+    await call(payload("o2", "6"));
+    expect(sent).toHaveLength(0);
+    expect(notify).not.toHaveBeenCalled();
   });
   it("attachments get the exact prompt; 1 returns to the menu; 2 asks for the owner; the state is then cleared", async () => {
     await call(mediaPayload("m1", "image"));
@@ -191,7 +248,7 @@ describe("webhook route", () => {
     expect(sent[1].body.text.body).toBe(replyFor("menu", "en"));
     await call(payload("m3", "1")); // no longer in the media state: 1 is ELITE again
     expect(sent[2].body.text.body).toContain("14.99");
-    await call(mediaPayload("m4", "audio"));
+    await call(mediaPayload("m4", "document"));
     await call(payload("m5", "2"));
     expect(sent[4].body.text.body).toBe(replyFor("human", "en"));
     expect(notify).toHaveBeenCalledTimes(1);

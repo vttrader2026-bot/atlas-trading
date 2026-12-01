@@ -145,9 +145,19 @@ type Rec = {
   message?: { id?: unknown; from?: unknown; to?: unknown; from_user_id?: unknown; type?: unknown; text?: { body?: unknown }; kapso?: { direction?: unknown; origin?: unknown } };
 };
 export type Kind = "text" | "media" | "other";
-export type Incoming = { messageId: string; to: { phone: string } | { bsuid: string }; senderKey: string; keys: string[]; text: string | null; kind: Kind; phoneNumberId: string | null };
+export type Incoming = { messageId: string; to: { phone: string } | { bsuid: string }; senderKey: string; keys: string[]; text: string | null; kind: Kind; mediaType: string | null; phoneNumberId: string | null };
 
 const MEDIA_TYPES = new Set(["image", "audio", "voice", "video", "document", "sticker"]);
+
+/** Voice notes and audio are ignored completely: no reply and no attachment state. Images, video, documents and stickers still get the prompt. */
+export function isSilentMedia(inc: Pick<Incoming, "kind" | "mediaType">): boolean {
+  return inc.kind === "media" && (inc.mediaType === "audio" || inc.mediaType === "voice");
+}
+
+/** A bare "6" (menu option "Talk to the owner") gets no WhatsApp reply; the owner is still alerted by the webhook. */
+export function isSilentOwnerRequest(inc: Pick<Incoming, "kind" | "text">): boolean {
+  return inc.kind === "text" && inc.text !== null && norm(inc.text) === "6";
+}
 const idKey = (v: unknown): string | null => {
   if (typeof v !== "string") return null;
   const t = v.trim();
@@ -172,7 +182,7 @@ export function parseIncoming(p: unknown): Incoming | null {
   const text = isText ? (m.text!.body as string) : null;
   const pn = o?.phone_number_id ?? o?.conversation?.phone_number_id;
   const keys = uniq([idKey(phone), idKey(bsuid), idKey(o?.conversation?.phone_number), idKey(o?.conversation?.business_scoped_user_id)]);
-  return { messageId: id, to: phone ? { phone } : { bsuid: bsuid! }, senderKey: phone ?? bsuid!, keys, text, kind, phoneNumberId: typeof pn === "string" ? pn : null };
+  return { messageId: id, to: phone ? { phone } : { bsuid: bsuid! }, senderKey: phone ?? bsuid!, keys, text, kind, mediaType: kind === "media" ? (m.type as string) : null, phoneNumberId: typeof pn === "string" ? pn : null };
 }
 
 export type Outgoing = { messageId: string; keys: string[]; text: string | null; origin: string | null };
