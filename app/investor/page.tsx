@@ -19,6 +19,7 @@ import Ledger, { type PurchaseDraft } from "@/components/investor/Ledger";
 import Dca from "@/components/investor/Dca";
 import Risk from "@/components/investor/Risk";
 import Performance from "@/components/investor/Performance";
+import DcaDueBanner from "@/components/investor/DcaDueBanner";
 
 const TABS = ["Dashboard", "Ledger", "Dca", "Risk", "Performance"] as const;
 type Tab = (typeof TABS)[number];
@@ -84,6 +85,7 @@ export default function InvestorPage() {
       <p className="text-text-muted text-sm mt-1 max-w-2xl">{t("investor.subtitle")}</p>
       <p className="mt-3 max-w-3xl text-xs leading-relaxed text-text-muted border-s-2 border-gold ps-3">{t("investor.disclaimer")}</p>
       <CurrencyBar />
+      <DcaDueBanner refreshKey={doc.revision} onOpen={() => setTab("Dca")} />
 
       <div role="tablist" aria-label={t("investor.title")} className="mt-8 flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map((k) => (

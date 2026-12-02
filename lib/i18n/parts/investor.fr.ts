@@ -242,4 +242,10 @@ export const investorFr: Dict = {
   homeCta: "Découvrir Investor",
   homeNote: "Gratuit pour tout utilisateur connecté. Vos données sont privées. Atlas ne se connecte jamais à votre plateforme et ne passe aucun ordre.",
   homeIllustration: "Illustration",
+  dcaDueTitleOne: "1 achat DCA est à effectuer",
+  dcaDueTitleMany: "{n} achats DCA sont à effectuer",
+  dcaDueRow: "{plan} ({asset}) · prévu le {date} · {amount}",
+  dcaDueMore: "+ {n} de plus",
+  dcaDueNote: "Enregistrez chaque achat vous-même après l'avoir effectué. Atlas n'achète jamais pour vous.",
+  dcaDueOpen: "Ouvrir les plans DCA",
 };

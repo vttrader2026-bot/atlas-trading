@@ -21,6 +21,8 @@ export const CHROME = {
   newVideo: { en: "New video", ar: "فيديو جديد", fr: "Nouvelle vidéo" },
   bellOne: { en: "1 new video", ar: "فيديو جديد واحد", fr: "1 nouvelle vidéo" },
   bellMany: { en: "{n} new videos", ar: "{n} فيديوهات جديدة", fr: "{n} nouvelles vidéos" },
+  bellDueOne: { en: "1 DCA purchase due", ar: "عملية شراء DCA واحدة مستحقة", fr: "1 achat DCA à effectuer" },
+  bellDueMany: { en: "{n} DCA purchases due", ar: "{n} عمليات شراء DCA مستحقة", fr: "{n} achats DCA à effectuer" },
   all: { en: "All videos", ar: "كل الفيديوهات", fr: "Toutes les vidéos" },
   latest: { en: "Latest", ar: "الأحدث", fr: "Dernière vidéo" },
   empty: { en: "New videos are on the way.", ar: "فيديوهات جديدة قادمة قريبًا.", fr: "De nouvelles vidéos arrivent bientôt." },

@@ -242,4 +242,10 @@ export const investorAr: Dict = {
   homeCta: "استكشف Investor",
   homeNote: "مجاني لكل مستخدم مسجّل الدخول. سجلاتك خاصة. لا يتصل Atlas بمنصتك ولا ينفّذ أي أوامر.",
   homeIllustration: "توضيحي",
+  dcaDueTitleOne: "عملية شراء DCA واحدة مستحقة",
+  dcaDueTitleMany: "{n} عمليات شراء DCA مستحقة",
+  dcaDueRow: "{plan} ({asset}) · موعدها {date} · {amount}",
+  dcaDueMore: "+ {n} أخرى",
+  dcaDueNote: "سجّل كل عملية شراء بنفسك بعد تنفيذها. لا يشتري Atlas نيابةً عنك.",
+  dcaDueOpen: "فتح خطط DCA",
 };

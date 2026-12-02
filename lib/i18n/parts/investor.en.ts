@@ -242,4 +242,10 @@ export const investorEn: Dict = {
   homeCta: "Explore Investor",
   homeNote: "Free for every signed-in user. Your records are private. Atlas never connects to your exchange or places orders.",
   homeIllustration: "Illustration",
+  dcaDueTitleOne: "1 DCA purchase is due",
+  dcaDueTitleMany: "{n} DCA purchases are due",
+  dcaDueRow: "{plan} ({asset}) · scheduled {date} · {amount}",
+  dcaDueMore: "+ {n} more",
+  dcaDueNote: "Record each purchase yourself after you buy it. Atlas never buys for you.",
+  dcaDueOpen: "Open DCA plans",
 };
