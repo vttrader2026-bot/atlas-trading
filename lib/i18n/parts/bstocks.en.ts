@@ -1,0 +1,48 @@
+// BSTOCKS-v1: copy for the Radar bStocks tab. Keep the three languages in step (a test checks the keys).
+import type { Dict } from "@/lib/i18n/types";
+
+export const bstocksEn: Dict = {
+  marketLabel: "Market",
+  marketCrypto: "Crypto",
+  marketBStocks: "bStocks",
+  noticeTitle: "About bStocks",
+  notice: "bStocks are tokenized securities issued by a Binance group company. They are not shares and do not give you direct ownership of the underlying company's stock. Availability and trading are subject to Binance's eligibility rules and may not be offered in your country. This tab shows market data only; Atlas does not offer trading or investment advice for bStocks.",
+  source: "Official bStocks list and live prices from Binance (bStock/USDT spot pairs).",
+  searchLabel: "Search bStocks",
+  searchPlaceholder: "Search token, ticker or company",
+  searchClear: "Clear search",
+  sortBy: "Sort",
+  sortDirection: "Sort direction",
+  sort: {
+    volume: "24h volume",
+    change: "24h change",
+    price: "Price",
+    high: "24h high",
+    low: "24h low",
+    name: "Company",
+    symbol: "Token",
+  },
+  dir: {
+    highest: "Highest first",
+    lowest: "Lowest first",
+    az: "A to Z",
+    za: "Z to A",
+  },
+  col: {
+    token: "Token",
+    company: "Company",
+    price: "Price",
+    change: "24h change",
+    volume: "24h volume",
+    high: "24h high",
+    low: "24h low",
+  },
+  loading: "Loading bStocks…",
+  unavailable: "The bStocks list is temporarily unavailable. Please try again later.",
+  stale: "Binance could not be reached just now. Showing the last known bStocks list.",
+  empty: "No bStocks to show yet.",
+  searchEmpty: "No bStocks match your search.",
+  count: "{n} bStocks",
+  countNoPrice: "{n} bStocks · {m} without a live price",
+  noPrice: "No live price",
+};

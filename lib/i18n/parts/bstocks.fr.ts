@@ -1,0 +1,48 @@
+// BSTOCKS-v1: copy for the Radar bStocks tab. Keep the three languages in step (a test checks the keys).
+import type { Dict } from "@/lib/i18n/types";
+
+export const bstocksFr: Dict = {
+  marketLabel: "Marché",
+  marketCrypto: "Crypto",
+  marketBStocks: "bStocks",
+  noticeTitle: "À propos des bStocks",
+  notice: "Les bStocks sont des titres tokenisés émis par une société du groupe Binance. Ce ne sont pas des actions et ils ne vous donnent pas la propriété directe des actions de l'entreprise sous-jacente. La disponibilité et la négociation sont soumises aux règles d'éligibilité de Binance et peuvent ne pas être proposées dans votre pays. Cet onglet affiche uniquement des données de marché ; Atlas ne propose ni négociation ni conseil en investissement sur les bStocks.",
+  source: "Liste officielle des bStocks et prix en direct de Binance (paires spot bStock/USDT).",
+  searchLabel: "Rechercher des bStocks",
+  searchPlaceholder: "Rechercher un token, un symbole ou une entreprise",
+  searchClear: "Effacer la recherche",
+  sortBy: "Trier",
+  sortDirection: "Sens du tri",
+  sort: {
+    volume: "Volume 24 h",
+    change: "Variation 24 h",
+    price: "Prix",
+    high: "Plus haut 24 h",
+    low: "Plus bas 24 h",
+    name: "Entreprise",
+    symbol: "Token",
+  },
+  dir: {
+    highest: "Du plus haut au plus bas",
+    lowest: "Du plus bas au plus haut",
+    az: "A à Z",
+    za: "Z à A",
+  },
+  col: {
+    token: "Token",
+    company: "Entreprise",
+    price: "Prix",
+    change: "Variation 24 h",
+    volume: "Volume 24 h",
+    high: "Plus haut 24 h",
+    low: "Plus bas 24 h",
+  },
+  loading: "Chargement des bStocks…",
+  unavailable: "La liste des bStocks est momentanément indisponible. Réessayez plus tard.",
+  stale: "Binance est injoignable pour le moment. Affichage de la dernière liste connue des bStocks.",
+  empty: "Aucun bStock à afficher pour l'instant.",
+  searchEmpty: "Aucun bStock ne correspond à votre recherche.",
+  count: "{n} bStocks",
+  countNoPrice: "{n} bStocks · {m} sans prix en direct",
+  noPrice: "Pas de prix en direct",
+};

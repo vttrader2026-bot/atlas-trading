@@ -1,0 +1,48 @@
+// BSTOCKS-v1: copy for the Radar bStocks tab. Keep the three languages in step (a test checks the keys).
+import type { Dict } from "@/lib/i18n/types";
+
+export const bstocksAr: Dict = {
+  marketLabel: "السوق",
+  marketCrypto: "العملات الرقمية",
+  marketBStocks: "bStocks",
+  noticeTitle: "حول bStocks",
+  notice: "bStocks أوراق مالية مرمَّزة تصدرها شركة تابعة لمجموعة Binance. وهي ليست أسهمًا ولا تمنحك ملكية مباشرة لأسهم الشركة الأصلية. التوفر والتداول يخضعان لشروط الأهلية لدى Binance وقد لا يكونان متاحين في بلدك. يعرض هذا القسم بيانات السوق فقط، ولا يقدّم Atlas خدمة تداول أو نصيحة استثمارية بشأن bStocks.",
+  source: "قائمة bStocks الرسمية والأسعار المباشرة من Binance (أزواج bStock/USDT في السوق الفوري).",
+  searchLabel: "ابحث في bStocks",
+  searchPlaceholder: "ابحث بالرمز أو الاسم أو الشركة",
+  searchClear: "مسح البحث",
+  sortBy: "ترتيب",
+  sortDirection: "اتجاه الترتيب",
+  sort: {
+    volume: "حجم 24 ساعة",
+    change: "تغيّر 24 ساعة",
+    price: "السعر",
+    high: "أعلى 24 ساعة",
+    low: "أدنى 24 ساعة",
+    name: "الشركة",
+    symbol: "الرمز",
+  },
+  dir: {
+    highest: "الأعلى أولًا",
+    lowest: "الأدنى أولًا",
+    az: "من أ إلى ي",
+    za: "من ي إلى أ",
+  },
+  col: {
+    token: "الرمز",
+    company: "الشركة",
+    price: "السعر",
+    change: "تغيّر 24 ساعة",
+    volume: "حجم 24 ساعة",
+    high: "أعلى 24 ساعة",
+    low: "أدنى 24 ساعة",
+  },
+  loading: "جارٍ تحميل bStocks…",
+  unavailable: "قائمة bStocks غير متاحة مؤقتًا. حاول مرة أخرى لاحقًا.",
+  stale: "تعذّر الوصول إلى Binance الآن. نعرض آخر قائمة معروفة لـ bStocks.",
+  empty: "لا توجد bStocks لعرضها بعد.",
+  searchEmpty: "لا توجد bStocks مطابقة لبحثك.",
+  count: "{n} من bStocks",
+  countNoPrice: "{n} من bStocks · {m} بلا سعر مباشر",
+  noPrice: "لا يوجد سعر مباشر",
+};

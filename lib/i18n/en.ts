@@ -9,6 +9,7 @@ import { investorEn } from "@/lib/i18n/parts/investor.en";
 import { journalEn, planEn } from "@/lib/i18n/parts/journal.en";
 import { perfEn } from "@/lib/i18n/parts/performance.en";
 import { radarUiEn } from "@/lib/i18n/parts/radarUi.en";
+import { bstocksEn } from "@/lib/i18n/parts/bstocks.en";
 import { planLimitsEn } from "@/lib/i18n/parts/planLimits.en";
 import { pubFeedEn } from "@/lib/i18n/parts/publishFeed.en";
 
@@ -660,6 +661,7 @@ export const en: Dict = {
   },
   dcaLimits: { ...dcaLimitsEn },
   radarUi: radarUiEn,
+  bstocks: bstocksEn,
   investSignal: { ...investSignalEn },
   investor: { ...investorEn },
   planLimits: { ...planLimitsEn },
