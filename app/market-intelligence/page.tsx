@@ -9,6 +9,8 @@ import { miT, type MiLang } from "@/lib/marketIntelI18n";
 import { CATEGORY_META, type AssetCategory } from "@/lib/marketIntelAssets";
 import { GROUP_STYLE } from "@/lib/marketGroups";
 import { ChangePill, CoinLogo } from "@/components/market/MarketBits";
+import BitwiseFunds from "@/components/market/BitwiseFunds"; // BITWISE-FUNDS-v1
+import { BITWISE_FUNDS } from "@/lib/bitwiseFunds";
 import dynamic from "next/dynamic";
 import StarButton from "@/components/watchlist/StarButton";
 import ActiveSignalBadge from "@/components/tradefeed/ActiveSignalBadge";
@@ -227,7 +229,11 @@ export default function MarketIntelligencePage() {
                   {key === "all" ? tr("filterAll") : tr(`category.${key}`)}
                 </span>
               </div>
-              {g && (
+              {key === "bitwise" ? (
+                <div className="mt-3 text-sm text-text-muted leading-snug">
+                  <span className="font-data text-text font-semibold">{BITWISE_FUNDS.length}</span> {tr("bitwiseFunds.funds")}
+                </div>
+              ) : g && (
                 <div className="mt-3 text-sm text-text-muted leading-snug">
                   <span className="font-data text-text font-semibold">{g.count}</span> {tr("groups.assets")}
                   <div className="mt-0.5">
@@ -246,6 +252,9 @@ export default function MarketIntelligencePage() {
         })}
       </div>
 
+      {category === "bitwise" && <BitwiseFunds tr={tr} />}
+
+      {category !== "bitwise" && (
       <div className="mt-4 flex flex-wrap gap-3 items-center">
         <input
           value={search}
@@ -266,11 +275,12 @@ export default function MarketIntelligencePage() {
           <option value="name">{tr("sort.name")}</option>
         </select>
       </div>
+      )}
 
-      {!error && !data && <p className="mt-8 text-base text-text-muted">{tr("loading")}</p>}
-      {error && !data && <p className="mt-6 text-base text-bear">{tr("error")}</p>}
+      {!error && !data && category !== "bitwise" && <p className="mt-8 text-base text-text-muted">{tr("loading")}</p>}
+      {error && !data && category !== "bitwise" && <p className="mt-6 text-base text-bear">{tr("error")}</p>}
 
-      {data && (
+      {data && category !== "bitwise" && (
         <>
           <div className="mt-6 text-sm text-text-muted">
             {tr("lastUpdated")}: {new Date(data.generatedAt).toLocaleString()}
