@@ -340,8 +340,7 @@ export default function RadarPage() {
                       <th className="mkt-th text-end">{t("radar.change24h")}</th>
                       <th className="mkt-th text-end">{t("radar.volume")}</th>
                       <th className="mkt-th !whitespace-normal text-start hidden xl:table-cell">{t("radar.range24h")}</th>
-                      <th className="mkt-th !whitespace-normal text-start">{t("radar.conditionHeader")}</th>
-                      <th className="mkt-th !whitespace-normal text-start">{t("radar.setupHeader")}</th>
+                      <th className="mkt-th !whitespace-normal text-start">{t("radar.conditionHeader")} / {t("radar.setupHeader")}</th>
                       <th className="mkt-th" aria-hidden="true" />
                     </tr>
                   </thead>
@@ -391,8 +390,8 @@ export default function RadarPage() {
                           </td>
                           <td className="mkt-td">
                             <ConditionBadge condition={row.condition} label={t(`radar.condition.${row.condition}`)} />
+                            <div className="mt-1 text-sm text-text-muted">{t(`radar.setup.${row.setup}`)}</div>
                           </td>
-                          <td className="mkt-td text-text-muted text-sm whitespace-nowrap">{t(`radar.setup.${row.setup}`)}</td>
                           <td className="mkt-td ps-0 text-end whitespace-nowrap">
                             <StarButton symbol={row.ticker.symbol} />
                             <Link href={`/trade-plan?pair=${encodeURIComponent(base)}`} className="inline-flex h-9 items-center rounded-lg px-2.5 text-xs font-semibold text-gold hover:bg-gold/10 transition-colors">{t("radarUi.prepare")}</Link>

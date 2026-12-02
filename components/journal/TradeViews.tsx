@@ -135,36 +135,36 @@ function OpenRows({ rows, prices, onOpen, onCloseTrade, highlight, t, fill }: Ro
   );
   return (
     <>
-      <div className="hidden lg:block mt-4 card overflow-hidden">
+      <div className="hidden lg:block mt-4 card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-surface text-text-muted">
+          <thead className="bg-surface-raised/40">
             <tr>
               {["colPair", "colEntry", "colCurrent", "colRemaining", "colRealized", "colUnrealized", "colRoi", "colStopSl"].map((k, i) => (
-                <th key={k} scope="col" className={`px-3 py-3 font-normal ${i >= 1 && i <= 6 ? "text-end" : "text-start"}`}>{t(`journal.${k}`)}</th>
+                <th key={k} scope="col" className={`mkt-th ${i >= 1 && i <= 6 ? "text-end" : "text-start"}`}>{t(`journal.${k}`)}</th>
               ))}
-              <th scope="col" className="px-3 py-3" />
+              <th scope="col" className="mkt-th" aria-hidden="true" />
             </tr>
           </thead>
           <tbody>
             {rows.map((tr) => {
               const m = model(tr);
               return (
-                <tr key={tr.id} className={`border-t border-line align-top hover:bg-surface-raised ${highlight === tr.id ? "bg-surface-raised" : ""}`}>
-                  <td className="px-3 py-3">
+                <tr key={tr.id} className={`border-t border-line mkt-row align-top ${highlight === tr.id ? "bg-surface-raised" : ""}`}>
+                  <td className="mkt-td">
                     <Num cls="font-semibold">{tr.pair}</Num>
                     <div className="mt-0.5 text-xs text-text-muted"><Num>{tr.date}</Num>{m.exits > 0 && <span className="tag ms-2">{fill(t("journal.partialN"), { n: m.exits })}</span>}</div>
                   </td>
-                  <td className="px-3 py-3 text-end"><Num>{price(tr.entry)}</Num></td>
-                  <td className="px-3 py-3 text-end"><Num>{price(m.cur)}</Num></td>
-                  <td className="px-3 py-3 text-end"><Num>{qty(m.left)}</Num><div className="text-[10px] text-text-muted">{fill(t("journal.ofSize"), { n: qty(tr.size) })}</div></td>
-                  <td className="px-3 py-3 text-end"><Num cls={tone(m.realized)}>{m.realized === null ? "—" : signedUsd(m.realized)}</Num></td>
-                  <td className="px-3 py-3 text-end"><Num cls={tone(m.unreal)}>{m.unreal === null ? "—" : signedUsd(m.unreal)}</Num></td>
-                  <td className="px-3 py-3 text-end"><Num cls={tone(m.c.roi)}>{m.c.roi === null ? "—" : signedPct(m.c.roi)}</Num></td>
-                  <td className="px-3 py-3 text-xs">
+                  <td className="mkt-td text-end"><Num>{price(tr.entry)}</Num></td>
+                  <td className="mkt-td text-end"><Num>{price(m.cur)}</Num></td>
+                  <td className="mkt-td text-end"><Num>{qty(m.left)}</Num><div className="text-[10px] text-text-muted">{fill(t("journal.ofSize"), { n: qty(tr.size) })}</div></td>
+                  <td className="mkt-td text-end"><Num cls={tone(m.realized)}>{m.realized === null ? "—" : signedUsd(m.realized)}</Num></td>
+                  <td className="mkt-td text-end"><Num cls={tone(m.unreal)}>{m.unreal === null ? "—" : signedUsd(m.unreal)}</Num></td>
+                  <td className="mkt-td text-end"><Num cls={tone(m.c.roi)}>{m.c.roi === null ? "—" : signedPct(m.c.roi)}</Num></td>
+                  <td className="mkt-td text-xs">
                     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${m.stop.on ? "text-bull" : "text-text-muted"}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${m.stop.on ? "bg-bull" : "bg-line"}`} />{m.stop.text}</span>
                     {tr.stop > 0 && <div className="mt-0.5 text-text-muted"><Num>{price(tr.stop)}</Num></div>}
                   </td>
-                  <td className="px-3 py-3"><Actions tr={tr} /></td>
+                  <td className="mkt-td"><Actions tr={tr} /></td>
                 </tr>
               );
             })}
@@ -216,12 +216,12 @@ function ClosedRows({ rows, prices, onOpen, highlight, t }: RowProps) {
   };
   return (
     <>
-      <div className="hidden md:block mt-4 card overflow-hidden">
+      <div className="hidden md:block mt-4 card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-surface text-text-muted">
+          <thead className="bg-surface-raised/40">
             <tr>
               {["colPair", "colDate", "colClosedOn", "colEntry", "colExit", "colPnl", "colRoi", "colOutcome"].map((k, i) => (
-                <th key={k} scope="col" className={`px-4 py-3 font-normal ${i >= 3 && i <= 6 ? "text-end" : "text-start"}`}>{t(`journal.${k}`)}</th>
+                <th key={k} scope="col" className={`mkt-th ${i >= 3 && i <= 6 ? "text-end" : "text-start"}`}>{t(`journal.${k}`)}</th>
               ))}
             </tr>
           </thead>
@@ -230,15 +230,15 @@ function ClosedRows({ rows, prices, onOpen, highlight, t }: RowProps) {
               const c = pnlCell(tr, prices);
               return (
                 <tr key={tr.id} onClick={() => onOpen(tr.id)} tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen(tr.id)}
-                  className={`border-t border-line cursor-pointer hover:bg-surface-raised focus:outline-none focus-visible:bg-surface-raised ${highlight === tr.id ? "bg-surface-raised" : ""}`}>
-                  <td className="px-4 py-3"><Num cls="font-semibold">{tr.pair}</Num></td>
-                  <td className="px-4 py-3 text-text-muted"><Num>{tr.date}</Num></td>
-                  <td className="px-4 py-3 text-text-muted"><Num>{tr.exitDate || "—"}</Num></td>
-                  <td className="px-4 py-3 text-end"><Num>{price(tr.entry)}</Num></td>
-                  <td className="px-4 py-3 text-end"><Num>{price(tr.exit)}</Num></td>
-                  <td className="px-4 py-3 text-end"><Num cls={tone(c.value)}>{c.value === null ? "—" : signedUsd(c.value)}</Num></td>
-                  <td className="px-4 py-3 text-end"><Num cls={tone(c.roi)}>{c.roi === null ? "—" : signedPct(c.roi)}</Num></td>
-                  <td className="px-4 py-3"><Outcome tr={tr} /></td>
+                  className={`border-t border-line mkt-row cursor-pointer focus:outline-none focus-visible:bg-surface-raised ${highlight === tr.id ? "bg-surface-raised" : ""}`}>
+                  <td className="mkt-td"><Num cls="font-semibold">{tr.pair}</Num></td>
+                  <td className="mkt-td text-text-muted"><Num>{tr.date}</Num></td>
+                  <td className="mkt-td text-text-muted"><Num>{tr.exitDate || "—"}</Num></td>
+                  <td className="mkt-td text-end"><Num>{price(tr.entry)}</Num></td>
+                  <td className="mkt-td text-end"><Num>{price(tr.exit)}</Num></td>
+                  <td className="mkt-td text-end"><Num cls={tone(c.value)}>{c.value === null ? "—" : signedUsd(c.value)}</Num></td>
+                  <td className="mkt-td text-end"><Num cls={tone(c.roi)}>{c.roi === null ? "—" : signedPct(c.roi)}</Num></td>
+                  <td className="mkt-td"><Outcome tr={tr} /></td>
                 </tr>
               );
             })}

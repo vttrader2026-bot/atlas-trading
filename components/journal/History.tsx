@@ -88,12 +88,12 @@ export default function History({
       ) : (
         <>
           {/* md+: table */}
-          <div className="hidden md:block mt-4 card overflow-hidden">
+          <div className="hidden md:block mt-4 card overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-surface text-text-muted">
+              <thead className="bg-surface-raised/40">
                 <tr>
                   {["colDate", "colPair", "colStatus", "colEntry", "colExit", "colInvested", "colPnl", "colRoi"].map((k, i) => (
-                    <th key={k} scope="col" className={`px-4 py-3 font-normal ${i >= 3 ? "text-end" : "text-start"}`}>{t(`journal.${k}`)}</th>
+                    <th key={k} scope="col" className={`mkt-th ${i >= 3 ? "text-end" : "text-start"}`}>{t(`journal.${k}`)}</th>
                   ))}
                 </tr>
               </thead>
@@ -102,19 +102,19 @@ export default function History({
                   const c = pnlCell(tr, prices);
                   return (
                     <tr key={tr.id} onClick={() => onOpen(tr.id)} tabIndex={0} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen(tr.id)}
-                      className={`border-t border-line cursor-pointer hover:bg-surface-raised focus:outline-none focus-visible:bg-surface-raised ${highlight === tr.id ? "bg-surface-raised" : ""}`}>
-                      <td className="px-4 py-3 text-text-muted"><Num>{tr.date}</Num></td>
-                      <td className="px-4 py-3"><Num>{tr.pair}</Num></td>
-                      <td className="px-4 py-3"><StatusTag trade={tr} t={t} /></td>
-                      <td className="px-4 py-3 text-end"><Num>{price(tr.entry)}</Num></td>
-                      <td className="px-4 py-3 text-end"><Num>{statusOf(tr) === "closed" ? price(tr.exit) : "—"}</Num>{statusOf(tr) === "closed" && tr.exitSource === "auto-sl" && <span className="tag ms-1" title={t("journal.autoSlNote")}>{t("journal.autoSlTag")}</span>}</td>
-                      <td className="px-4 py-3 text-end"><Num>{usd(investedOf(tr))}</Num></td>
-                      <td className={`px-4 py-3 text-end ${c.live ? "opacity-80" : ""}`}>
+                      className={`border-t border-line mkt-row cursor-pointer focus:outline-none focus-visible:bg-surface-raised ${highlight === tr.id ? "bg-surface-raised" : ""}`}>
+                      <td className="mkt-td text-text-muted"><Num>{tr.date}</Num></td>
+                      <td className="mkt-td"><Num>{tr.pair}</Num></td>
+                      <td className="mkt-td"><StatusTag trade={tr} t={t} /></td>
+                      <td className="mkt-td text-end"><Num>{price(tr.entry)}</Num></td>
+                      <td className="mkt-td text-end"><Num>{statusOf(tr) === "closed" ? price(tr.exit) : "—"}</Num>{statusOf(tr) === "closed" && tr.exitSource === "auto-sl" && <span className="tag ms-1" title={t("journal.autoSlNote")}>{t("journal.autoSlTag")}</span>}</td>
+                      <td className="mkt-td text-end"><Num>{usd(investedOf(tr))}</Num></td>
+                      <td className={`mkt-td text-end ${c.live ? "opacity-80" : ""}`}>
                         <Num cls={tone(c.value)}>{c.value === null ? "—" : signedUsd(c.value)}</Num>
                         {c.live && !c.parts && <span className="ms-1 text-[10px] text-text-muted">{t("journal.live")}</span>}
                         <PnlParts c={c} t={t} />
                       </td>
-                      <td className="px-4 py-3 text-end"><Num cls={tone(c.roi)}>{c.roi === null ? "—" : signedPct(c.roi)}</Num></td>
+                      <td className="mkt-td text-end"><Num cls={tone(c.roi)}>{c.roi === null ? "—" : signedPct(c.roi)}</Num></td>
                     </tr>
                   );
                 })}
