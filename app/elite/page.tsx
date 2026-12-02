@@ -281,27 +281,27 @@ function ElitePageInner() {
                   type="button"
                   onClick={() => setMethod(key)}
                   className={
-                    "text-left rounded-2xl border p-4 transition-colors " +
+                    "text-left rounded-2xl border p-3 sm:p-4 transition-colors " +
                     (active ? "border-gold bg-gold/6" : "border-line bg-surface hover:border-text-muted")
                   }
                 >
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-col items-center gap-2 text-center">
                     {m.logo ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={m.logo}
                         alt={m.titleEn}
-                        className="w-8 h-8 rounded-lg object-contain bg-white p-0.5 shrink-0"
+                        className="h-14 w-14 sm:h-16 sm:w-16 rounded-xl object-contain bg-white p-1.5 shrink-0"
                       />
                     ) : (
                       <span
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold shrink-0"
+                        className="h-14 w-14 sm:h-16 sm:w-16 rounded-xl flex items-center justify-center text-white text-2xl sm:text-3xl font-bold shrink-0"
                         style={{ backgroundColor: m.badgeColor }}
                       >
                         {m.badgeLabel}
                       </span>
                     )}
-                    <span className="font-medium text-sm">
+                    <span className="font-medium text-sm leading-tight break-words">
                       {key === "usdt" ? "USDT (TRC20)" : m.titleEn}
                     </span>
                   </div>
