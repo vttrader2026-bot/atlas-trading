@@ -65,7 +65,7 @@ describe("daily-limit message promotes ATLAS ELITE", () => {
 });
 
 describe("payments: ATLAS ELITE is the only thing that can be bought", () => {
-  const submit = (body: Record<string, unknown>) => paymentsPOST(new Request("http://x/api/payments", { method: "POST", body: JSON.stringify({ amount: "14.99", method: "usdt", proof: "data:image/png;base64,AA", telegramUsername: "@a", ...body }) }) as never);
+  const submit = (body: Record<string, unknown>) => paymentsPOST(new Request("http://x/api/payments", { method: "POST", body: JSON.stringify({ duration: "month", fullName: "Test User", whatsapp: "+22233848396", method: "usdt", proof: "data:image/png;base64,AA", telegramUsername: "@a", ...body }) }) as never);
   it("rejects the old analyzer plan and unknown plans, stores nothing", async () => {
     for (const plan of ["analyzer", "pro", "free", 5]) expect((await submit({ plan })).status, String(plan)).toBe(400);
     expect(h.hashes["payments:requests"]).toBeUndefined();

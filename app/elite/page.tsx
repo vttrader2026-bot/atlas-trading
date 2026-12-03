@@ -1,48 +1,56 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n";
 import EliteRecord from "@/components/elite/EliteRecord";
 import ElitePhone from "@/components/elite/ElitePhone";
 import { PLAN_LIMITS } from "@/lib/entitlementConfig";
+import {
+  ANNUAL_ORIGINAL_USD,
+  PLAN_PRICES,
+  annualPercentOff,
+  annualSavingsUsd,
+  expectedAmount,
+  formatMru,
+  validateContact,
+  type EliteDuration,
+} from "@/lib/elitePricing";
 
 type Method = "usdt" | "bankily" | "masrivi" | "sedad";
 /** ATLAS ELITE is the only paid plan. */
 const ELITE_PRICE = { usd: "14.99", mru: "600" };
 type RowKey = "wallet" | "network" | "account";
 
-const ROW_LABELS: Record<RowKey, [string, string]> = {
-  wallet: ["Wallet Address", "عنوان المحفظة"],
-  network: ["Network", "الشبكة"],
-  account: ["Account Number", "رقم الحساب"],
+const ROW_LABEL_KEYS: Record<RowKey, string> = {
+  wallet: "elitePay.walletAddress",
+  network: "elitePay.network",
+  account: "elitePay.accountNumber",
 };
 
 const METHOD_DETAILS: Record<
   Method,
   {
     titleEn: string;
-    titleAr?: string;
+    titleKey?: string;
     badgeColor?: string;
     badgeLabel?: string;
     logo?: string;
-    rows: { key: RowKey; value: string }[];
-    noteEn?: string;
-    noteAr?: string;
+    rows: { key: RowKey; value?: string; valueKey?: string }[];
+    noteKey?: string;
   }
 > = {
   usdt: {
     titleEn: "USDT — TRC20 Network",
-    titleAr: "USDT — شبكة TRC20",
+    titleKey: "elitePay.usdtTitle",
     badgeColor: "#F7931A",
     badgeLabel: "₮",
     rows: [
       { key: "wallet", value: "TDci1YykFVMF6UfLEB5BdX161rBHwjhdsf" },
-      { key: "network", value: "TRC20 — do not send on any other network" },
+      { key: "network", valueKey: "elitePay.usdtNetworkValue" },
     ],
-    noteEn: "Double-check this address against your Binance app before sending.",
-    noteAr: "تحقق من هذا العنوان في تطبيق Binance قبل الإرسال.",
+    noteKey: "elitePay.usdtNote",
   },
   bankily: {
     titleEn: "Bankily",
@@ -93,7 +101,8 @@ function fileToCompressedBase64(file: File): Promise<string> {
   });
 }
 
-function CopyButton({ value, isAr }: { value: string; isAr: boolean }) {
+function CopyButton({ value }: { value: string }) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -112,7 +121,7 @@ function CopyButton({ value, isAr }: { value: string; isAr: boolean }) {
         (copied ? "text-bull border-bull" : "border-line bg-surface-raised hover:border-gold")
       }
     >
-      {copied ? (isAr ? "تم النسخ!" : "Copied!") : isAr ? "نسخ" : "Copy"}
+      {copied ? t("elitePay.copied") : t("elitePay.copy")}
     </button>
   );
 }
@@ -127,49 +136,98 @@ export default function ElitePage() {
 
 function ElitePageInner() {
   const { lang, t } = useLanguage();
-  const isAr = lang === "ar";
-  /** Inline (en, ar) pair helper — this page isn't wired into lib/i18n.tsx yet, so strings live here for now. */
-  const s = (en: string, ar: string) => (isAr ? ar : en);
+  /** Fills {placeholders} in a translation. Values are isolated so numbers keep their order inside Arabic text. */
+  const f = (key: string, vars: Record<string, string>) => t(key).replace(/\{(\w+)\}/g, (_, k: string) => (k in vars ? `\u2066${vars[k]}\u2069` : ""));
   const { isSignedIn, isLoaded } = useUser();
 
   const [method, setMethod] = useState<Method>("usdt");
-  const [amount, setAmount] = useState("");
+  const [duration, setDuration] = useState<EliteDuration>("month");
+  const [fullName, setFullName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
   const [telegramUsername, setTelegramUsername] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<"success" | "error" | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
 
+  // ELITE-ANNUAL-v1: the annual offer is shown only while the server says it is available. The browser clock is never
+  // trusted: the end time and the server's "now" come from /api/elite/pricing, and the payment API checks the deadline again.
+  const [promo, setPromo] = useState<{ endsAt: number; offset: number } | null>(null);
+  const [clock, setClock] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/elite/pricing", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!alive || !d?.annual?.available || typeof d.annual.endsAt !== "number" || typeof d.serverNow !== "number") return;
+        const local = Date.now();
+        setPromo({ endsAt: d.annual.endsAt, offset: d.serverNow - local });
+        setClock(local);
+      })
+      .catch(() => {});
+    const id = window.setInterval(() => setClock(Date.now()), 15000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, []);
+  const annualOpen = promo !== null && clock + promo.offset < promo.endsAt;
+  const plan: EliteDuration = duration === "year" && annualOpen ? "year" : "month";
+
+  const apiError = (code: unknown): string => {
+    switch (code) {
+      case "promo_unavailable": return t("elitePay.errPromoGone");
+      case "unlimited_member": return t("elitePay.errUnlimited");
+      case "membership_unverified": return t("elitePay.errUnverified");
+      case "name_invalid": return t("elitePay.errName");
+      case "whatsapp_invalid": return t("elitePay.errWhatsapp");
+      default: return t("elitePay.errFailed");
+    }
+  };
+
   async function handleSubmit() {
-    if (!amount.trim() || !telegramUsername.trim() || !file) {
+    if (!fullName.trim() || !whatsapp.trim() || !file) {
       setResult("error");
-      setErrorMsg(s("Please fill in amount, Telegram username, and upload a screenshot.", "يرجى إدخال المبلغ واسم مستخدم تيليجرام ورفع صورة الدفع."));
+      setErrorMsg(t("elitePay.errMissing"));
+      return;
+    }
+    const contact = validateContact({ fullName, whatsapp });
+    if (!contact.ok) {
+      setResult("error");
+      setErrorMsg(contact.error === "name" ? t("elitePay.errName") : t("elitePay.errWhatsapp"));
       return;
     }
     setSubmitting(true);
     setResult(null);
     try {
       const proof = await fileToCompressedBase64(file);
+      // No amount is sent: the server works out the exact amount from the plan and the method.
       const res = await fetch("/api/payments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan: "elite", amount, method, proof, telegramUsername }),
+        body: JSON.stringify({ plan: "elite", duration: plan, method, proof, fullName, whatsapp, telegramUsername }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || s("Submission failed", "فشل الإرسال"));
+        if (data?.code === "promo_unavailable") setPromo(null);
+        throw new Error(apiError(data?.code));
       }
       setResult("success");
-      setAmount("");
+      setFullName("");
+      setWhatsapp("");
       setTelegramUsername("");
       setFile(null);
     } catch (err) {
       setResult("error");
-      setErrorMsg(err instanceof Error ? err.message : s("Something went wrong. Please try again.", "حدث خطأ ما. حاول مرة أخرى."));
+      setErrorMsg(err instanceof Error ? err.message : t("elitePay.errGeneric"));
     } finally {
       setSubmitting(false);
     }
   }
+
+  const amount = expectedAmount(plan, method);
+  const amountText = amount.currency === "MRU" ? `${formatMru(amount.value)} MRU` : `${amount.value} USDT`;
+  const endsText = promo ? new Date(promo.endsAt).toLocaleString(lang, { dateStyle: "medium", timeStyle: "short" }) : "";
 
   const detail = METHOD_DETAILS[method];
 
@@ -205,7 +263,7 @@ function ElitePageInner() {
             </div>
           </div>
           <p className="text-text-muted text-xs mt-4 max-w-md">
-            {s("Manual verification, no recurring card charges.", "تحقق يدوي، بدون رسوم بطاقة متكررة.")}
+            {t("elitePay.manualVerification")}
           </p>
         </div>
 
@@ -214,14 +272,14 @@ function ElitePageInner() {
 
       <div className="grid sm:grid-cols-[0.8fr_1.4fr] gap-4 mt-16">
         <div className="card p-5">
-          <div className="text-label">{s("Free", "مجاني")}</div>
+          <div className="text-label">{t("elitePay.free")}</div>
           <div className="text-2xl font-bold mt-1">$0</div>
           <ul className="mt-3 text-sm text-text-muted space-y-1.5 list-disc list-inside">
-            <li>{s("Public trade feed", "خلاصة الصفقات العامة")}</li>
-            <li>{s("Market Radar + charts", "رادار السوق + الرسوم البيانية")}</li>
-            <li>{s("AI Analyzer — 3/day", "المحلل بالذكاء الاصطناعي — 3/يوم")}</li>
-            <li>{s("Trade Plan, Risk calculator, Journal", "خطة الصفقة، حاسبة المخاطر، السجل")}</li>
-            <li>{s(`Watchlist — ${PLAN_LIMITS.free.watchlistItems} coins`, `قائمة المراقبة — ${PLAN_LIMITS.free.watchlistItems} عملات`)}</li>
+            <li>{t("elitePay.freeFeed")}</li>
+            <li>{t("elitePay.freeRadar")}</li>
+            <li>{t("elitePay.freeAnalyzer")}</li>
+            <li>{t("elitePay.freePlan")}</li>
+            <li>{f("elitePay.freeWatchlist", { n: String(PLAN_LIMITS.free.watchlistItems) })}</li>
           </ul>
         </div>
         <div className="card card-accent p-5 text-left ring-1 ring-gold">
@@ -249,28 +307,65 @@ function ElitePageInner() {
       <EliteRecord />
 
       {/* Membership details */}
-      <section className="card p-4 mt-8" aria-label={s("Membership details", "تفاصيل العضوية")}>
-        <h2 className="font-heading text-lg font-bold">{s("Membership details", "تفاصيل العضوية")}</h2>
+      <section className="card p-4 mt-8" aria-label={t("elitePay.membershipDetails")}>
+        <h2 className="font-heading text-lg font-bold">{t("elitePay.membershipDetails")}</h2>
         <ul className="mt-2 text-sm text-text-muted space-y-1.5 list-disc list-inside marker:text-gold">
-          <li>{s(`$${ELITE_PRICE.usd} per month (about ${ELITE_PRICE.mru} MRU).`, `${ELITE_PRICE.usd}$ شهرياً (حوالي ${ELITE_PRICE.mru} أوقية).`)}</li>
-          <li>{s("Pay with USDT, Bankily, Masrivi or Sedad, then upload your payment screenshot.", "ادفع عبر USDT أو بنكيلي أو مصريفي أو سداد، ثم ارفع لقطة شاشة الدفع.")}</li>
-          <li>{s("Payments are checked manually; Elite is activated once your payment is verified.", "تتم مراجعة الدفعات يدوياً، ويُفعّل إيليت بعد التحقق من دفعتك.")}</li>
-          <li>{s("No recurring card charges.", "بدون رسوم بطاقة متكررة.")}</li>
+          <li>{f("elitePay.mdMonthly", { usd: ELITE_PRICE.usd, mru: ELITE_PRICE.mru })}</li>
+          {annualOpen && <li>{f("elitePay.mdAnnual", { usd: PLAN_PRICES.year.usd, mru: formatMru(PLAN_PRICES.year.mru) })}</li>}
+          <li>{t("elitePay.mdPay")}</li>
+          <li>{t("elitePay.mdManual")}</li>
+          <li>{t("elitePay.mdNoRecurring")}</li>
         </ul>
-        <a href="#subscribe" className="btn-primary mt-4 inline-flex">{s("Subscribe to Elite", "اشترك في إيليت")}</a>
+        <a href="#subscribe" className="btn-primary mt-4 inline-flex">{t("elitePay.subscribe")}</a>
       </section>
 
       <div id="subscribe" className="scroll-mt-20" />
       {!isLoaded ? null : !isSignedIn ? (
         <div className="card p-5 mt-6 text-center">
-          <p className="text-sm text-text-muted">{s("Sign in to submit a payment request.", "سجّل الدخول لإرسال طلب دفع.")}</p>
+          <p className="text-sm text-text-muted">{t("elitePay.signInPrompt")}</p>
           <Link href="/sign-in" className="btn-primary mt-3 inline-flex">
-            {s("Sign in", "تسجيل الدخول")}
+            {t("elitePay.signIn")}
           </Link>
         </div>
       ) : (
         <>
-          <label className="text-label block mt-6 mb-2">{s("Choose a payment method", "اختر طريقة الدفع")}</label>
+          <label className="text-label block mt-6 mb-2">{t("elitePay.chooseMembership")}</label>
+          <div className={"grid gap-3 " + (annualOpen ? "sm:grid-cols-2" : "")}>
+            <button
+              type="button"
+              aria-pressed={plan === "month"}
+              onClick={() => setDuration("month")}
+              className={"text-left rounded-2xl border p-4 transition-colors " + (plan === "month" ? "border-gold bg-gold/6" : "border-line bg-surface hover:border-text-muted")}
+            >
+              <div className="font-medium text-sm">{t("elitePay.monthTitle")}</div>
+              <div className="font-heading text-xl font-bold mt-1"><bdi dir="ltr">${ELITE_PRICE.usd}</bdi></div>
+              <div className="text-xs text-text-muted"><bdi dir="ltr">≈ {formatMru(ELITE_PRICE.mru)} MRU</bdi></div>
+              <div className="text-[11px] text-text-muted mt-2">{t("elitePay.monthDays")}</div>
+            </button>
+            {annualOpen && (
+              <button
+                type="button"
+                aria-pressed={plan === "year"}
+                onClick={() => setDuration("year")}
+                className={"text-left rounded-2xl border p-4 transition-colors " + (plan === "year" ? "border-gold bg-gold/6" : "border-line bg-surface hover:border-text-muted")}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-sm">{t("elitePay.yearTitle")}</span>
+                  <span className="text-[10px] uppercase tracking-wide text-gold border border-gold/40 rounded-full px-2 py-0.5">{t("elitePay.limitedOffer")}</span>
+                </div>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+                  <del className="text-sm text-text-muted"><bdi dir="ltr">${ANNUAL_ORIGINAL_USD}</bdi></del>
+                  <span className="font-heading text-xl font-bold"><bdi dir="ltr">${PLAN_PRICES.year.usd}</bdi></span>
+                </div>
+                <div className="text-xs text-text-muted"><bdi dir="ltr">≈ {formatMru(PLAN_PRICES.year.mru)} MRU</bdi></div>
+                <div className="text-[11px] text-bull mt-2">{f("elitePay.saveText", { usd: annualSavingsUsd().toFixed(2), pct: String(annualPercentOff()) })}</div>
+                <div className="text-[11px] text-text-muted mt-1">{t("elitePay.twelveMonths")} · {t("elitePay.noAutoRenew")}</div>
+                <div className="text-[11px] text-text-muted mt-1">{f("elitePay.offerEnds", { date: endsText })}</div>
+              </button>
+            )}
+          </div>
+
+          <label className="text-label block mt-6 mb-2">{t("elitePay.chooseMethod")}</label>
           <div className="grid grid-cols-2 gap-3">
             {(Object.keys(METHOD_DETAILS) as Method[]).map((key) => {
               const m = METHOD_DETAILS[key];
@@ -311,42 +406,62 @@ function ElitePageInner() {
           </div>
 
           <div className="card p-5 mt-4">
-            <div className="font-medium mb-3">{isAr && detail.titleAr ? detail.titleAr : detail.titleEn}</div>
+            <div className="font-medium mb-3">{detail.titleKey ? t(detail.titleKey) : detail.titleEn}</div>
             {detail.rows.map((row) => (
               <div key={row.key} className="flex items-center justify-between gap-3 py-2.5 border-b border-line last:border-b-0">
                 <div>
                   <div className="text-[11px] uppercase tracking-wide text-text-muted">
-                    {isAr ? ROW_LABELS[row.key][1] : ROW_LABELS[row.key][0]}
+                    {t(ROW_LABEL_KEYS[row.key])}
                   </div>
-                  <div className="font-data text-sm break-all">{row.value}</div>
+                  <div className="font-data text-sm break-all">{row.valueKey ? t(row.valueKey) : row.value}</div>
                 </div>
-                <CopyButton value={row.value} isAr={isAr} />
+                {row.value && <CopyButton value={row.value} />}
               </div>
             ))}
-            {(detail.noteEn || detail.noteAr) && (
+            {detail.noteKey && (
               <p className="text-[11px] text-bear mt-3">
-                ⚠ {isAr && detail.noteAr ? detail.noteAr : detail.noteEn}
+                ⚠ {t(detail.noteKey)}
               </p>
             )}
           </div>
 
           <div className="card p-5 mt-4">
-            <div className="font-medium mb-1">{s("Submit your payment", "أرسل دفعتك")}</div>
-            <p className="text-xs text-text-muted mb-3">
-              Atlas Elite — ${ELITE_PRICE.usd} ≈ {ELITE_PRICE.mru} MRU {s("per month", "شهريًا")}
-            </p>
+            <div className="font-medium mb-1">{t("elitePay.submitTitle")}</div>
+            <p className="text-xs text-text-muted mb-3">{t(plan === "year" ? "elitePay.summaryYear" : "elitePay.summaryMonth")}</p>
+            <div className="rounded-xl border border-gold/40 bg-gold/6 p-3 mb-2 text-center">
+              <div className="text-[11px] uppercase tracking-wide text-text-muted">{t("elitePay.amountToPay")}</div>
+              <div className="font-heading text-2xl font-bold mt-0.5"><bdi dir="ltr">{amountText}</bdi></div>
+              <p className="text-xs text-text-muted mt-1">{f("elitePay.sendExactly", { method: method === "usdt" ? "USDT (TRC20)" : detail.titleEn })}</p>
+            </div>
+            <p className="text-[11px] text-text-muted mb-3">{t("elitePay.amountNote")}</p>
             <div className="mb-3">
-              <label className="text-label block mb-1.5">{s("Amount sent", "المبلغ المُرسل")}</label>
+              <label className="text-label block mb-1.5">{t("elitePay.fullName")} *</label>
               <input
                 type="text"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder={s(`e.g. ${ELITE_PRICE.usd} USDT or ${ELITE_PRICE.mru} MRU`, `مثال: ${ELITE_PRICE.usd} USDT أو ${ELITE_PRICE.mru} أوقية`)}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder={t("elitePay.fullNamePh")}
+                autoComplete="name"
+                maxLength={100}
                 className="input"
               />
             </div>
             <div className="mb-3">
-              <label className="text-label block mb-1.5">{s("Telegram username", "اسم مستخدم تيليجرام")}</label>
+              <label className="text-label block mb-1.5">{t("elitePay.whatsapp")} *</label>
+              <input
+                type="tel"
+                inputMode="tel"
+                dir="ltr"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                placeholder={t("elitePay.whatsappPh")}
+                autoComplete="tel"
+                className="input"
+              />
+              <p className="text-[11px] text-text-muted mt-1">{t("elitePay.whatsappHint")}</p>
+            </div>
+            <div className="mb-3">
+              <label className="text-label block mb-1.5">{t("elitePay.telegramOptional")}</label>
               <input
                 type="text"
                 value={telegramUsername}
@@ -356,9 +471,9 @@ function ElitePageInner() {
               />
             </div>
             <div className="mb-3">
-              <label className="text-label block mb-1.5">{s("Payment screenshot", "لقطة شاشة للدفع")}</label>
+              <label className="text-label block mb-1.5">{t("elitePay.screenshot")}</label>
               <label className="block border border-dashed border-line rounded-lg p-4 text-center text-sm text-text-muted cursor-pointer hover:border-gold transition-colors">
-                {file ? file.name : s("Tap to upload a screenshot of your payment", "اضغط لرفع لقطة شاشة لعملية الدفع")}
+                {file ? file.name : t("elitePay.upload")}
                 <input
                   type="file"
                   accept="image/*"
@@ -371,22 +486,19 @@ function ElitePageInner() {
             {result === "error" && <p className="text-bear text-sm mb-3">{errorMsg}</p>}
             {result === "success" && (
               <p className="text-bull text-sm mb-3">
-                {s(
-                  "Submitted — status: pending. We'll review it and update your account once verified.",
-                  "تم الإرسال — الحالة: قيد الانتظار. سنراجعها ونحدّث حسابك بعد التحقق."
-                )}
+                {t("elitePay.success")}
               </p>
             )}
 
             <button type="button" onClick={handleSubmit} disabled={submitting} className="btn-primary w-full">
-              {submitting ? s("Submitting...", "جارٍ الإرسال...") : s("Submit for verification", "إرسال للتحقق")}
+              {submitting ? t("elitePay.submitting") : t("elitePay.submit")}
             </button>
           </div>
 
           <div className="flex gap-2 mt-5 text-xs text-text-muted">
-            <span className="border border-gold text-gold rounded-full px-3 py-1">{s("Pending", "قيد الانتظار")}</span>
-            <span className="border border-line rounded-full px-3 py-1">→ {s("Approved", "مقبول")}</span>
-            <span className="border border-line rounded-full px-3 py-1">{s("or Rejected", "أو مرفوض")}</span>
+            <span className="border border-gold text-gold rounded-full px-3 py-1">{t("elitePay.pending")}</span>
+            <span className="border border-line rounded-full px-3 py-1">→ {t("elitePay.approved")}</span>
+            <span className="border border-line rounded-full px-3 py-1">{t("elitePay.orRejected")}</span>
           </div>
         </>
       )}

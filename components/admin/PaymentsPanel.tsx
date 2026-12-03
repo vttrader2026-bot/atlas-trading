@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { adminApi, fmtDate, fmtDateTime } from "@/components/admin/adminApi";
 
-type Req = { id: string; userId: string; member: string; plan?: string; amount: string; method: string; telegramUsername?: string; status: "pending" | "approved" | "rejected"; createdAt: number; updatedAt: number; hasProof: boolean; grantedUntil?: number; reviewedBy?: string };
+type Req = { id: string; userId: string; member: string; plan?: string; amount: string; method: string; telegramUsername?: string; duration?: "month" | "year"; fullName?: string; whatsapp?: string; promo?: boolean; status: "pending" | "approved" | "rejected"; createdAt: number; updatedAt: number; hasProof: boolean; grantedUntil?: number; reviewedBy?: string };
 const FILTERS = ["pending", "approved", "rejected", "all"] as const;
 const KIND: Record<string, string> = { started: "ELITE started", extended: "ELITE extended", unlimited: "Member already has ELITE with no expiry; nothing changed" };
 
@@ -61,6 +61,8 @@ export function PaymentsPanel() {
                 <div>
                   <div className="font-medium">{r.method.toUpperCase()} — {r.amount}</div>
                   <div className="text-xs text-text-muted mt-0.5">{r.member || r.userId} · {r.telegramUsername || "no Telegram username"}</div>
+                  <div className="text-xs text-text-muted mt-0.5">{r.duration === "year" ? "1 year (365 days)" : r.duration === "month" ? "1 month (30 days)" : "1 month (30 days, older request)"}{r.promo ? " · annual offer" : ""}</div>
+                  {(r.fullName || r.whatsapp) && <div className="text-xs mt-0.5">{r.fullName || "no name"} · <bdi dir="ltr">{r.whatsapp || "no WhatsApp"}</bdi></div>}
                   <div className="text-xs text-text-muted mt-0.5">{fmtDateTime(r.createdAt)}{r.plan && r.plan !== "elite" ? " · old plan request (no longer offered)" : ""}</div>
                   <div className="text-xs mt-1">
                     <span className={r.status === "approved" ? "text-bull" : r.status === "rejected" ? "text-bear" : "text-gold"}>{r.status}</span>
@@ -95,7 +97,7 @@ export function PaymentsPanel() {
           onClose={() => setAct(null)}
         >
           <p className="text-text">{act.r.method.toUpperCase()} — {act.r.amount}<br /><span className="font-data text-xs break-all">{act.r.member || act.r.userId}</span></p>
-          {act.action === "approve" ? <p>Gives 30 days of ELITE, added after the current end date if the membership is still active. An active ELITE member is never downgraded. A request can only be decided once.</p> : <p>The member stays as they are. A request can only be decided once.</p>}
+          {act.action === "approve" ? <p>Gives {act.r.duration === "year" ? "365 days (12 months)" : "30 days"} of ELITE, added after the current end date if the membership is still active. An active ELITE member is never downgraded. A request can only be decided once.</p> : <p>The member stays as they are. A request can only be decided once.</p>}
         </ConfirmDialog>
       )}
     </section>

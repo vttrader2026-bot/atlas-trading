@@ -10,6 +10,7 @@ import { journalFr, planFr } from "@/lib/i18n/parts/journal.fr";
 import { perfFr } from "@/lib/i18n/parts/performance.fr";
 import { radarUiFr } from "@/lib/i18n/parts/radarUi.fr";
 import { bstocksFr } from "@/lib/i18n/parts/bstocks.fr";
+import { elitePayFr } from "@/lib/i18n/parts/elitePay.fr";
 import { planLimitsFr } from "@/lib/i18n/parts/planLimits.fr";
 import { pubFeedFr } from "@/lib/i18n/parts/publishFeed.fr";
 
@@ -662,6 +663,7 @@ export const fr: Dict = {
   dcaLimits: { ...dcaLimitsFr },
   radarUi: radarUiFr,
   bstocks: bstocksFr,
+  elitePay: elitePayFr,
   investSignal: { ...investSignalFr },
   investor: { ...investorFr },
   planLimits: { ...planLimitsFr },

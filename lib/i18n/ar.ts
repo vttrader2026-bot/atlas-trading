@@ -10,6 +10,7 @@ import { journalAr, planAr } from "@/lib/i18n/parts/journal.ar";
 import { perfAr } from "@/lib/i18n/parts/performance.ar";
 import { radarUiAr } from "@/lib/i18n/parts/radarUi.ar";
 import { bstocksAr } from "@/lib/i18n/parts/bstocks.ar";
+import { elitePayAr } from "@/lib/i18n/parts/elitePay.ar";
 import { planLimitsAr } from "@/lib/i18n/parts/planLimits.ar";
 import { pubFeedAr } from "@/lib/i18n/parts/publishFeed.ar";
 
@@ -661,6 +662,7 @@ export const ar: Dict = {
   dcaLimits: { ...dcaLimitsAr },
   radarUi: radarUiAr,
   bstocks: bstocksAr,
+  elitePay: elitePayAr,
   investSignal: { ...investSignalAr },
   investor: { ...investorAr },
   planLimits: { ...planLimitsAr },

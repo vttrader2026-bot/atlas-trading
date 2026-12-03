@@ -5,6 +5,7 @@ import { invalidateEntitlements } from "@/lib/entitlementCache";
 import { getRedis } from "@/lib/userStore";
 import { getPaymentRequest, updatePaymentRequestStatus, type PaymentRequest } from "@/lib/paymentRequests";
 import { planEliteApproval, type Meta } from "@/lib/membership";
+import { daysFor } from "@/lib/elitePricing";
 
 export type DecisionResult =
   | { ok: true; request: PaymentRequest; kind?: "started" | "extended" | "unlimited"; until?: number | null }
@@ -37,7 +38,9 @@ export async function approvePayment(id: string, reviewer: string, now: number =
     const client = await clerkClient();
     const user = await client.users.getUser(existing.userId);
     const meta = (user.privateMetadata ?? {}) as Meta;
-    const p = planEliteApproval(meta, now);
+    // ELITE-ANNUAL-v1: 365 days for an annual request, 30 for monthly and for older requests with no duration.
+    // planEliteApproval adds them after the current end date while the membership is active, otherwise from `now`.
+    const p = planEliteApproval(meta, now, daysFor(existing.duration));
     kind = p.kind;
     until = p.until;
     if (p.patch) {

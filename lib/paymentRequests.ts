@@ -12,6 +12,14 @@ export type PaymentRequest = {
   method: string;
   proof: string;
   telegramUsername?: string;
+  /** ELITE-ANNUAL-v1: what was bought. Absent on older requests, which are monthly (30 days). */
+  duration?: "month" | "year";
+  /** ELITE-ANNUAL-v1: customer details for the admin payment workflow. Kept on this record only. */
+  fullName?: string;
+  whatsapp?: string;
+  /** ELITE-ANNUAL-v1: true for a request made at the annual offer price, with the offer's recorded start time (audit only). */
+  promo?: boolean;
+  promoStartedAt?: number;
   status: PaymentStatus;
   createdAt: number;
   updatedAt: number;
@@ -38,6 +46,11 @@ export async function createPaymentRequest(input: {
   method: string;
   proof: string;
   telegramUsername?: string;
+  duration?: "month" | "year";
+  fullName?: string;
+  whatsapp?: string;
+  promo?: boolean;
+  promoStartedAt?: number;
 }): Promise<PaymentRequest> {
   const redis = getRedis();
   if (!redis) throw new Error("Upstash is not configured");
@@ -50,6 +63,10 @@ export async function createPaymentRequest(input: {
     method: input.method,
     proof: input.proof,
     telegramUsername: input.telegramUsername,
+    ...(input.duration ? { duration: input.duration } : {}),
+    ...(input.fullName ? { fullName: input.fullName } : {}),
+    ...(input.whatsapp ? { whatsapp: input.whatsapp } : {}),
+    ...(input.promo ? { promo: true, promoStartedAt: input.promoStartedAt } : {}),
     status: "pending",
     createdAt: now,
     updatedAt: now,

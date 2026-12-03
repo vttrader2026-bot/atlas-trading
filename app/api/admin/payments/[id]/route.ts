@@ -28,7 +28,7 @@ export async function POST(req: Request, { params }: Ctx) {
   if (denied) return denied;
   const result = body.action === "approve" ? await approvePayment(id, owner.userId) : await rejectPayment(id, owner.userId);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: result.status, headers: noStore });
-  await auditLog(getRedis(), owner.userId, `payment.${body.action}`, id, { userId: result.request.userId, until: "until" in result ? result.until ?? null : null });
+  await auditLog(getRedis(), owner.userId, `payment.${body.action}`, id, { userId: result.request.userId, until: "until" in result ? result.until ?? null : null, duration: result.request.duration ?? "month" });
   const { proof, ...request } = result.request;
   void proof;
   return NextResponse.json({ ok: true, request, kind: "kind" in result ? result.kind : undefined, until: "until" in result ? result.until : undefined }, { headers: noStore });
