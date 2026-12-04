@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 const WhatsAppSupportButton = dynamic(() => import("@/components/WhatsAppSupportButton"), { ssr: false });
 const WelcomePopup = dynamic(() => import("@/components/WelcomePopup"), { ssr: false });
 const EmailRecoveryNotice = dynamic(() => import("@/components/EmailRecoveryNotice"), { ssr: false });
+const AnnouncementPopup = dynamic(() => import("@/components/AnnouncementPopup"), { ssr: false });
 
 export default function LazyGlobals() {
   const [ready, setReady] = useState(false);
@@ -26,6 +27,7 @@ export default function LazyGlobals() {
       <WhatsAppSupportButton />
       <WelcomePopup />
       <EmailRecoveryNotice />
+      <AnnouncementPopup />
     </>
   );
 }
