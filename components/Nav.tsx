@@ -11,6 +11,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import LanguageSelect from "@/components/LanguageSelect";
 import NotificationBell from "@/components/NotificationBell";
 import AccountMenu from "@/components/AccountMenu";
+import MembershipBadge, { useMembershipBadge } from "@/components/MembershipBadge";
 import { InstallMenuButton } from "@/components/InstallApp";
 import {
   IconRadar,
@@ -160,7 +161,10 @@ function DropdownMenu({ label, items, pathname, icon }: { label: string; items: 
 export default function Nav() {
   const pathname = usePathname();
   const { lang, t } = useLanguage();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
+  // GLOBAL-ELITE-STATUS-v1: signed-in members see their real status where signed-out visitors see the gold Elite pill.
+  const signedIn = isLoaded && !!isSignedIn;
+  const membership = useMembershipBadge(signedIn ? userId : null);
   const [open, setOpen] = useState(false);
   const [mkOpen, setMkOpen] = useState(false); // mobile "Markets" group
   const [trOpen, setTrOpen] = useState(false); // mobile "Trading" group
@@ -266,10 +270,14 @@ export default function Nav() {
             <DropdownMenu label={t("nav.markets")} items={MARKETS} pathname={pathname} icon={<IconRadar className="w-[18px] h-[18px]" />} />
             <CommandNavLink href={academyLink.href} icon={academyLink.icon} label={academyLink.label} active={isOn(pathname, academyLink.href)} />
           </div>
-          <Link href="/elite" className={`${elitePillClass} ms-1 xl:ms-2 px-2 lg:px-2.5 xl:px-3 py-1.5`} aria-label={eliteLabel} title={eliteLabel}>
-            {"⚜"}
-            <span className="hidden lg:inline">{" "}{eliteLabel}</span>
-          </Link>
+          {signedIn ? (
+            <MembershipBadge badge={membership} variant="nav" className="ms-1 xl:ms-2" />
+          ) : (
+            <Link href="/elite" className={`${elitePillClass} ms-1 xl:ms-2 px-2 lg:px-2.5 xl:px-3 py-1.5`} aria-label={eliteLabel} title={eliteLabel}>
+              {"⚜"}
+              <span className="hidden lg:inline">{" "}{eliteLabel}</span>
+            </Link>
+          )}
         </nav>
 
         <div className="hidden sm:flex items-center gap-2 shrink-0 ms-auto">{controls}</div>
@@ -357,13 +365,21 @@ export default function Nav() {
             </div>
           </nav>
 
-          <div className="max-w-6xl mx-auto px-4 py-3 border-t border-line">
-            <Link href="/elite" className={`${elitePillClass} inline-flex items-center gap-1.5 px-3 py-1.5 text-sm`}>
-              {"⚜ "}
-              {lang === "ar" ? "أطلس " : "Atlas "}
-              {eliteLabel}
-            </Link>
-          </div>
+          {signedIn ? (
+            membership && (
+              <div className="max-w-6xl mx-auto px-4 py-3 border-t border-line">
+                <MembershipBadge badge={membership} variant="menu" />
+              </div>
+            )
+          ) : (
+            <div className="max-w-6xl mx-auto px-4 py-3 border-t border-line">
+              <Link href="/elite" className={`${elitePillClass} inline-flex items-center gap-1.5 px-3 py-1.5 text-sm`}>
+                {"⚜ "}
+                {lang === "ar" ? "أطلس " : "Atlas "}
+                {eliteLabel}
+              </Link>
+            </div>
+          )}
 
           <div className="max-w-6xl mx-auto px-4 pb-3 pt-1 flex flex-wrap items-center gap-2">
             {isLoaded && !isSignedIn && (
