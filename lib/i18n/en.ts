@@ -12,6 +12,7 @@ import { radarUiEn } from "@/lib/i18n/parts/radarUi.en";
 import { bstocksEn } from "@/lib/i18n/parts/bstocks.en";
 import { membershipBadgeEn } from "@/lib/i18n/parts/membershipBadge.en";
 import { elitePayEn } from "@/lib/i18n/parts/elitePay.en";
+import { eliteCompareEn } from "@/lib/i18n/parts/eliteCompare.en";
 import { planLimitsEn } from "@/lib/i18n/parts/planLimits.en";
 import { pubFeedEn } from "@/lib/i18n/parts/publishFeed.en";
 
@@ -666,6 +667,7 @@ export const en: Dict = {
   bstocks: bstocksEn,
   membershipBadge: membershipBadgeEn,
   elitePay: elitePayEn,
+  eliteCompare: eliteCompareEn,
   investSignal: { ...investSignalEn },
   investor: { ...investorEn },
   planLimits: { ...planLimitsEn },
@@ -753,7 +755,7 @@ export const en: Dict = {
     limitUpgradeCta: "Upgrade to ATLAS ELITE",
     limitEliteBody: "You've used all 20 analyses for today. They reset at midnight UTC.",
     limitReached:
-      "Every visitor gets 3 free AI chart reads per day on this device — yours reset automatically at midnight. In the meantime, Radar, Trade Plan, Risk, and Journal are all still fully available.",
+      "Free accounts get a daily allowance of AI chart analyses. It is counted per signed-in account, not per device, and resets at 00:00 UTC. In the meantime, Radar, Trade Plan, Risk and Journal are all still fully available.",
     flow: {
       upload: "Upload",
       structure: "Market structure",

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useLanguage } from "@/lib/i18n";
+import UpgradeText from "@/components/UpgradeText";
 import { saveDraft } from "@/lib/tradePlan";
 import { enablePush, disablePush, thisDeviceSubscribed, permissionState, type PermissionState } from "@/lib/pushClient";
 import { defaultPrefs, type NotificationPrefs } from "@/lib/notificationPrefs";
@@ -205,6 +206,7 @@ export default function AccountPage() {
   }
   const limitText = (limit: number | null) =>
     t("planLimits.limitReached").replace("{limit}", String(limit ?? "")) + (limit !== null && limit < PLAN_LIMITS.elite.activeTradePlans ? " " + t("planLimits.limitElite").replace("{n}", String(PLAN_LIMITS.elite.activeTradePlans)) : "");
+  const elitePitch = t("planLimits.limitElite").replace("{n}", String(PLAN_LIMITS.elite.activeTradePlans));
   const activeCount = plans ? plans.filter(isActivePlan).length : 0;
   const tabOf = (p: SavedPlan) => (p.status === "entered" ? "entered" : p.status === "archived" ? "archived" : "active");
   const shownPlans = plans?.filter((p) => tabOf(p) === planTab);
@@ -326,8 +328,8 @@ export default function AccountPage() {
               </div>
             )}
             {planLimit !== null && activeCount > planLimit && <p className="mt-2 text-xs text-text-muted">{t("planLimits.overLimit")}</p>}
-            {planLimit !== null && activeCount >= planLimit && <p className="mt-2 text-xs text-gold">{limitText(planLimit)}</p>}
-            {planMsg && <p role="status" className="mt-2 text-xs text-bear">{planMsg}</p>}
+            {planLimit !== null && activeCount >= planLimit && <p className="mt-2 text-xs text-gold"><UpgradeText text={limitText(planLimit)} pitch={elitePitch} /></p>}
+            {planMsg && <p role="status" className="mt-2 text-xs text-bear"><UpgradeText text={planMsg} pitch={elitePitch} /></p>}
             <div className="mt-3 space-y-3">
               {plansFailed && <p className="text-bear text-sm">{t("account.plansError")}</p>}
               {!plansFailed && plans === null && (

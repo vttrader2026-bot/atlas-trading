@@ -61,14 +61,14 @@ describe("ATLAS ELITE plan content", () => {
 });
 
 describe("the same content is shown everywhere the plan is presented", () => {
-  it("the home membership card and the /elite page render every group and benefit from the shared text", () => {
-    for (const f of ["app/page.tsx", "app/elite/page.tsx"]) {
-      const s = src(f);
-      for (const k of ["eyebrow", "heading", "subtitle", "g1", "g2", "g3", "g4", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9"].filter((k) => !(f.includes("elite/") && k === "eyebrow"))) {
-        expect(s, `${f} ${k}`).toContain(`eliteSection.${k}`);
-      }
-      expect(s).toContain("eliteSection.perMonth");
-    }
+  it("the home membership card renders every group and benefit from the shared text", () => {
+    const s = src("app/page.tsx");
+    for (const k of ["eyebrow", "heading", "subtitle", "g1", "g2", "g3", "g4", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "perMonth"]) expect(s, `app/page.tsx ${k}`).toContain(`eliteSection.${k}`);
+  });
+  it("the /elite page keeps the shared heading, subtitle, group titles and price, and lists the verified benefits from eliteCompare (ELITE-COMPARE-v1)", () => {
+    const s = src("app/elite/page.tsx");
+    for (const k of ["heading", "subtitle", "g1", "g2", "g3", "g4", "f9", "perMonth"]) expect(s, `elite ${k}`).toContain(`eliteSection.${k}`);
+    for (const k of ["spot", "ideas", "plans", "confirm", "track", "manage", "alerts", "analyzer", "watchlist", "dca", "telegram", "updates"]) expect(s, `elite ${k}`).toContain(`eliteCompare.${k}`);
   });
   it("the footer, FAQ and promo notification use the same description", () => {
     for (const l of ["en", "ar", "fr"] as const) expect((dictionaries[l].footer as unknown as Dict).eliteTagline).toBe(sec(l).subtitle);

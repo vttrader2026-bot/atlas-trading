@@ -9,6 +9,7 @@ import { useLanguage } from "@/lib/i18n";
 import BinanceSpotLink from "@/components/BinanceSpotLink";
 import { numText } from "@/lib/investor/numInput";
 import AssetPicker from "./AssetPicker";
+import UpgradeText from "@/components/UpgradeText";
 import type { PurchaseDraft } from "./Ledger";
 import { fill, newId, parseNum, price, today, usd } from "./fmt";
 import { useMoney, UsdtNote } from "./currency";
@@ -195,7 +196,10 @@ export default function Dca({ doc, prices, run, onRecord, limit = null, active =
         <span className="text-xs text-text-muted font-data">{limit === null ? fill(t("dcaLimits.activeCountUnknown"), { n: active }) : fill(t("dcaLimits.activeCount"), { n: active, limit })}</span>
       </div>
       {limit !== null && active > limit && <p className="text-xs text-text-muted">{t("dcaLimits.overLimit")}</p>}
-      {atLimit && <p className="text-xs text-gold">{fill(t("dcaLimits.limitReached"), { limit: limit ?? 0 })}{limit !== null && limit < PLAN_LIMITS.elite.activeDcaPlans ? " " + fill(t("dcaLimits.limitElite"), { max: PLAN_LIMITS.elite.activeDcaPlans }) : ""}</p>}
+      {atLimit && (() => {
+        const pitch = limit !== null && limit < PLAN_LIMITS.elite.activeDcaPlans ? fill(t("dcaLimits.limitElite"), { max: PLAN_LIMITS.elite.activeDcaPlans }) : "";
+        return <p className="text-xs text-gold"><UpgradeText text={fill(t("dcaLimits.limitReached"), { limit: limit ?? 0 }) + (pitch ? " " + pitch : "")} pitch={pitch} /></p>;
+      })()}
       {creating && <PlanForm prices={prices} run={run} onDone={() => setCreating(false)} initialAsset={startAsset ?? ""} />}
       {doc.plans.length === 0 && !creating && <p className="card p-6 text-sm text-text-muted">{t("investor.noPlans")}</p>}
       {activePlans.map((p) => <PlanCard key={p.id} plan={p} doc={doc} prices={prices} run={run} onRecord={onRecord} atLimit={atLimit} open={openId === p.id} onToggle={toggle(p.id)} onShare={onShare} />)}

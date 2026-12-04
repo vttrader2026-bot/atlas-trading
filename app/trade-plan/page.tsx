@@ -2,6 +2,7 @@
 
 // ATLAS-TRADEPLAN-v2
 import { PLAN_LIMITS } from "@/lib/entitlementConfig";
+import UpgradeText from "@/components/UpgradeText";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
@@ -628,7 +629,7 @@ export default function TradePlanPage() {
       {sendMsg && <p className="mt-3 text-sm text-text-muted" role="status">{sendMsg}</p>}
       {accountMsg && (
         <p className="mt-3 text-sm text-text-muted">
-          {accountMsg}{" "}
+          <UpgradeText text={accountMsg} pitch={t("planLimits.limitElite").replace("{n}", String(PLAN_LIMITS.elite.activeTradePlans))} />{" "}
           {showSignIn && <Link href="/sign-in" className="underline">{t("account.signIn")}</Link>}
         </p>
       )}

@@ -12,6 +12,7 @@ import { radarUiAr } from "@/lib/i18n/parts/radarUi.ar";
 import { bstocksAr } from "@/lib/i18n/parts/bstocks.ar";
 import { membershipBadgeAr } from "@/lib/i18n/parts/membershipBadge.ar";
 import { elitePayAr } from "@/lib/i18n/parts/elitePay.ar";
+import { eliteCompareAr } from "@/lib/i18n/parts/eliteCompare.ar";
 import { planLimitsAr } from "@/lib/i18n/parts/planLimits.ar";
 import { pubFeedAr } from "@/lib/i18n/parts/publishFeed.ar";
 
@@ -665,6 +666,7 @@ export const ar: Dict = {
   bstocks: bstocksAr,
   membershipBadge: membershipBadgeAr,
   elitePay: elitePayAr,
+  eliteCompare: eliteCompareAr,
   investSignal: { ...investSignalAr },
   investor: { ...investorAr },
   planLimits: { ...planLimitsAr },
@@ -752,7 +754,7 @@ export const ar: Dict = {
     limitUpgradeCta: "الترقية إلى ATLAS ELITE",
     limitEliteBody: "لقد استخدمت جميع تحليلاتك العشرين اليوم. تتجدد عند منتصف الليل بتوقيت UTC.",
     limitReached:
-      "كل زائر يحصل على 3 تحليلات مجانية بالذكاء الاصطناعي يوميًا على هذا الجهاز — تُتاح مجددًا تلقائيًا عند منتصف الليل. في هذه الأثناء، الرادار وخطة الصفقة وحاسبة المخاطر والسجل كلها متاحة بالكامل.",
+      "تحصل الحسابات المجانية على عدد يومي محدد من تحليلات الشارت بالذكاء الاصطناعي. يُحتسب هذا الحد لكل حساب مسجَّل الدخول وليس لكل جهاز، ويتجدد عند 00:00 بتوقيت UTC. في هذه الأثناء، الرادار وخطة الصفقة وحاسبة المخاطر والسجل كلها متاحة بالكامل.",
     flow: {
       upload: "ارفع",
       structure: "بنية السوق",

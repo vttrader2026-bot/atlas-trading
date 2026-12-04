@@ -12,6 +12,7 @@ import { radarUiFr } from "@/lib/i18n/parts/radarUi.fr";
 import { bstocksFr } from "@/lib/i18n/parts/bstocks.fr";
 import { membershipBadgeFr } from "@/lib/i18n/parts/membershipBadge.fr";
 import { elitePayFr } from "@/lib/i18n/parts/elitePay.fr";
+import { eliteCompareFr } from "@/lib/i18n/parts/eliteCompare.fr";
 import { planLimitsFr } from "@/lib/i18n/parts/planLimits.fr";
 import { pubFeedFr } from "@/lib/i18n/parts/publishFeed.fr";
 
@@ -666,6 +667,7 @@ export const fr: Dict = {
   bstocks: bstocksFr,
   membershipBadge: membershipBadgeFr,
   elitePay: elitePayFr,
+  eliteCompare: eliteCompareFr,
   investSignal: { ...investSignalFr },
   investor: { ...investorFr },
   planLimits: { ...planLimitsFr },
@@ -753,7 +755,7 @@ export const fr: Dict = {
     limitUpgradeCta: "Passer à ATLAS ELITE",
     limitEliteBody: "Vous avez utilisé vos 20 analyses d'aujourd'hui. Elles sont réinitialisées à minuit UTC.",
     limitReached:
-      "Chaque visiteur obtient 3 lectures de graphique IA gratuites par jour sur cet appareil — les vôtres se réinitialisent automatiquement à minuit. En attendant, Radar, Plan de trade, Risque et Journal restent tous entièrement disponibles.",
+      "Les comptes gratuits disposent d'un quota quotidien d'analyses de graphique IA. Il est compté par compte connecté, et non par appareil, et se réinitialise à 00:00 UTC. En attendant, Radar, Plan de trade, Risque et Journal restent tous entièrement disponibles.",
     flow: {
       upload: "Importer",
       structure: "Structure du marché",

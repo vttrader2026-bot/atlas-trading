@@ -270,19 +270,23 @@ function ElitePageInner() {
         <ElitePhone />
       </section>
 
-      <div className="grid sm:grid-cols-[0.8fr_1.4fr] gap-4 mt-16">
+      <div className="grid sm:grid-cols-[1fr_1.4fr] gap-4 mt-16">
         <div className="card p-5">
           <div className="text-label">{t("elitePay.free")}</div>
           <div className="text-2xl font-bold mt-1">$0</div>
-          <ul className="mt-3 text-sm text-text-muted space-y-1.5 list-disc list-inside">
-            <li>{t("elitePay.freeFeed")}</li>
-            <li>{t("elitePay.freeRadar")}</li>
-            <li>{t("elitePay.freeAnalyzer")}</li>
-            <li>{t("elitePay.freePlan")}</li>
-            <li>{f("elitePay.freeWatchlist", { n: String(PLAN_LIMITS.free.watchlistItems) })}</li>
+          <ul className="mt-3 text-sm text-text-muted space-y-1.5 ps-5 list-disc">
+            <li>{t("eliteCompare.freeSignals")}</li>
+            <li>{t("eliteCompare.freeIdeas")}</li>
+            <li>{t("eliteCompare.freeAlerts")}</li>
+            <li>{f("eliteCompare.freeAnalyzer", { n: String(PLAN_LIMITS.free.analyzerPerDay) })}</li>
+            <li>{f("eliteCompare.freeWatchlist", { n: String(PLAN_LIMITS.free.watchlistItems) })}</li>
+            <li>{f("eliteCompare.freePlans", { n: String(PLAN_LIMITS.free.activeTradePlans) })}</li>
+            <li>{f("eliteCompare.freeDca", { n: String(PLAN_LIMITS.free.activeDcaPlans) })}</li>
+            <li>{t("eliteCompare.freeTools")}</li>
+            <li>{t("eliteCompare.freeInstitutional")}</li>
           </ul>
         </div>
-        <div className="card card-accent p-5 text-left ring-1 ring-gold">
+        <div className="card card-accent p-5 text-start ring-1 ring-gold">
           <div className="flex items-baseline justify-between gap-3">
             <div className="text-label text-gold">Atlas Elite</div>
             <div className="text-xl font-bold">
@@ -290,12 +294,18 @@ function ElitePageInner() {
               <span className="text-xs text-text-muted font-normal"> · <bdi dir="ltr">≈ {ELITE_PRICE.mru} MRU</bdi></span>
             </div>
           </div>
+          <p className="mt-3 text-sm font-medium">{t("eliteCompare.everythingFree")}</p>
           <div className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2">
-            {([["eliteSection.g1", ["eliteSection.f1", "eliteSection.f2"]], ["eliteSection.g2", ["eliteSection.f3", "eliteSection.f4", "eliteSection.f5"]], ["eliteSection.g3", ["eliteSection.f6", "eliteSection.f7"]], ["eliteSection.g4", ["eliteSection.f8", "eliteSection.f9"]]] as const).map(([g, fs]) => (
+            {([
+              ["eliteSection.g1", [t("eliteCompare.spot"), t("eliteCompare.ideas")]],
+              ["eliteSection.g2", [f("eliteCompare.plans", { n: String(PLAN_LIMITS.elite.activeTradePlans), free: String(PLAN_LIMITS.free.activeTradePlans) }), t("eliteCompare.confirm"), t("eliteCompare.track"), t("eliteCompare.manage"), t("eliteCompare.alerts")]],
+              ["eliteSection.g3", [f("eliteCompare.analyzer", { n: String(PLAN_LIMITS.elite.analyzerPerDay), free: String(PLAN_LIMITS.free.analyzerPerDay) }), f("eliteCompare.watchlist", { n: String(PLAN_LIMITS.elite.watchlistItems), free: String(PLAN_LIMITS.free.watchlistItems) }), f("eliteCompare.dca", { n: String(PLAN_LIMITS.elite.activeDcaPlans), free: String(PLAN_LIMITS.free.activeDcaPlans) })]],
+              ["eliteSection.g4", [t("eliteCompare.telegram"), t("eliteCompare.updates"), t("eliteSection.f9")]],
+            ] as const).map(([g, items]) => (
               <div key={g}>
                 <div className="text-[11px] uppercase tracking-wide text-gold">{t(g)}</div>
-                <ul className="mt-1.5 text-sm text-text-muted space-y-1.5 list-disc list-inside marker:text-gold">
-                  {fs.map((f) => <li key={f}>{t(f)}</li>)}
+                <ul className="mt-1.5 text-sm text-text-muted space-y-1.5 ps-5 list-disc marker:text-gold">
+                  {items.map((x) => <li key={x}>{x}</li>)}
                 </ul>
               </div>
             ))}
