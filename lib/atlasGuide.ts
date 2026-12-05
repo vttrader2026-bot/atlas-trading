@@ -176,6 +176,57 @@ export function platformVideoFor(tool: VideoTool, published: Video[]): Video | n
   return newestFirst(published.map((v, i) => ({ v, i })).filter(({ v }) => v.topic === "platform" && v.tool === tool))[0] ?? null;
 }
 
+// ---------- the personalised path shown after Personalize (PERSONALIZE-STAGE1-v1) ----------
+// Same real tools, real lessons and real workflow anchors as the rest of this file; only the ORDER and EMPHASIS depend on experience:
+//   beginner: lessons first (foundations), then the tools to practise in, then the guided Workflow from its first step
+//   trader:   tools first (direct), then advanced lessons (each with its own tool), then straight to the Workflow step that matters
+
+export type PersonalPath = {
+  experience: Experience;
+  interest: Interest;
+  /** Which block leads: beginners start with lessons, traders with tools. */
+  lead: "lessons" | "tools";
+  tools: GuideTool[];
+  lessons: Lesson[];
+  /** The Workflow page (real), anchored to a real step when one fits. */
+  workflow: { href: string; step: WorkflowStepKey | null };
+  destinations: Destination[];
+  videos: Recommendation["videos"];
+};
+
+type PathPlan = { tools: VideoTool[]; lessons: string[]; step: WorkflowStepKey | null; destinations: Destination[]; videos: Recommendation["videos"] };
+const NO_VIDEOS: Recommendation["videos"] = { platform: false, platformTools: [], education: false };
+
+/** Explore Everything keeps the normal experience, but still reads differently: a gentle start for beginners, direct tools for traders. */
+const EXPLORE_PLAN: Record<Experience, PathPlan> = {
+  beginner: { tools: [], lessons: ["what-is-crypto"], step: "discover", destinations: ["academy"], videos: NO_VIDEOS },
+  trader: { tools: ["radar", "analyzer"], lessons: [], step: null, destinations: [], videos: NO_VIDEOS },
+};
+
+export function personalPath(profile: { experience: Experience; interest: Interest }): PersonalPath {
+  const { experience, interest } = profile;
+  const plan: PathPlan = interest === "explore"
+    ? EXPLORE_PLAN[experience]
+    : (() => { const r = recommend(profile); return { tools: r.tools, lessons: r.lessons, step: r.workflowSteps[0] ?? null, destinations: r.destinations, videos: r.videos }; })();
+  const slugs = plan.lessons;
+  return {
+    experience, interest,
+    lead: experience === "beginner" ? "lessons" : "tools",
+    tools: plan.tools.map((k) => TOOLS[k]),
+    lessons: slugs.map((slug) => lessons.find((l) => l.slug === slug)).filter((l): l is Lesson => !!l && l.ready),
+    workflow: { href: plan.step ? `/workflow#step-${plan.step}` : "/workflow", step: plan.step },
+    destinations: plan.destinations,
+    videos: plan.videos,
+  };
+}
+
+/** One published video to suggest, or null. Beginners: crypto education first, then Atlas tutorials. Traders: Atlas tutorials first. Never invented. */
+export function pickPathVideo(path: PersonalPath, published: Video[]): Video | null {
+  const rec: Recommendation = { known: { experience: true, interest: true }, tools: path.tools.map((t) => t.key), lessons: [], workflowSteps: [], destinations: path.destinations, videos: path.videos };
+  const p = pickVideos(rec, published, 1);
+  return path.experience === "beginner" ? p.education[0] ?? p.platform[0] ?? p.other[0] ?? null : p.platform[0] ?? p.education[0] ?? null;
+}
+
 // ---------- access hints (display only; access control stays in proxy.ts and the APIs) ----------
 
 /** True when opening this tool as a visitor leads to sign-in or when its main action needs a free account. */

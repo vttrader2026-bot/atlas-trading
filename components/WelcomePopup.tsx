@@ -8,7 +8,9 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useLanguage } from "@/lib/i18n";
 import { EXPERIENCES, INTERESTS, INTEREST_EVENT, WELCOME_PATHS, readLocalInterest, shouldAutoAsk, type Experience, type Interest, type StoredInterest } from "@/lib/interest";
-import { startHere } from "@/lib/atlasGuide";
+import { personalPath, pickPathVideo, startHere } from "@/lib/atlasGuide";
+import { PATH_DESCRIPTION, PATH_HEADING, PATH_LABELS } from "@/lib/personalizeCopy";
+import { pick, type Video } from "@/lib/videos";
 import { saveProfile, syncProfile } from "@/lib/profileSync";
 import type { L3 } from "@/lib/studio";
 
@@ -41,11 +43,91 @@ const UI = {
 const ICON: Record<Interest, string> = { spot: "📈", invest: "🏛️", learn: "🎓", explore: "🧭" };
 const EXP_ICON: Record<Experience, string> = { beginner: "🌱", trader: "📊" };
 
-export function WelcomeView({ lang, t, selected, step, onChoose, onLater, onDone, onLang, onBack, firstRef, experience = null, onExperience, onPrev, showSignUp = false }: {
+const ROW = "flex items-center justify-between rounded-xl border border-line bg-surface-raised px-4 py-3 text-sm font-medium transition-colors hover:border-gold/60";
+const PRIMARY = "mt-3 rounded-xl border border-gold/60 bg-gold/10 p-4";
+const SECTION = "mt-5 text-label text-text-muted";
+const Arrow = () => <span aria-hidden className="text-gold rtl:rotate-180">→</span>;
+
+/** PERSONALIZE-STAGE1-v1: the final screen for a known experience. Beginners: lessons, then tools to practise in, then the guided steps.
+ *  Traders: tools first, then advanced lessons (each with its own tool), then straight to the Workflow. Only real tools, lessons and videos. */
+function PathBody({ lang, t, experience, interest, videos, onDone }: { lang: "en" | "ar" | "fr"; t: (k: string) => string; experience: Experience; interest: Interest; videos: Video[]; onDone: () => void }) {
+  const path = personalPath({ experience, interest });
+  const video = pickPathVideo(path, videos);
+  const beginner = experience === "beginner";
+  const toolLabel = (k: string) => t(k);
+  // The first item of the first block that has anything is the highlighted "start here" card.
+  const firstBlock: "lessons" | "tools" = path[path.lead].length > 0 ? path.lead : path.lead === "lessons" ? "tools" : "lessons";
+
+  const lessonsBlock = path.lessons.length > 0 && (
+    <section key="lessons" data-path-block="lessons">
+      <div className={SECTION}>{beginner ? PATH_LABELS.basics[lang] : PATH_LABELS.sharpen[lang]}</div>
+      {firstBlock === "lessons" && (
+        <div data-welcome-primary className={PRIMARY}>
+          <div className="text-xs font-semibold text-gold">{PATH_LABELS.startHere[lang]}</div>
+          <div className="mt-1 text-base font-semibold">{path.lessons[0].title[lang]}</div>
+          <p className="mt-1 text-sm text-text-muted">{path.lessons[0].summary[lang]}</p>
+          <Link href={`/academy/${path.lessons[0].slug}`} onClick={onDone} className="btn-primary mt-3 flex w-full items-center justify-center gap-2 text-sm">{PATH_LABELS.lesson[lang]}<span aria-hidden className="rtl:rotate-180">→</span></Link>
+          {!beginner && path.lessons[0].linkedTool && <Link href={path.lessons[0].linkedTool.href} onClick={onDone} data-lesson-tool className="mt-2 block text-center text-xs text-gold underline-offset-4 hover:underline">{path.lessons[0].linkedTool.ctaText[lang]}</Link>}
+        </div>
+      )}
+      <ul className="mt-2 space-y-2">
+        {path.lessons.slice(firstBlock === "lessons" ? 1 : 0).map((l) => (
+          <li key={l.slug} data-lesson={l.slug}>
+            <Link href={`/academy/${l.slug}`} onClick={onDone} className={ROW}><span>{l.title[lang]}</span><Arrow /></Link>
+            {!beginner && l.linkedTool && <Link href={l.linkedTool.href} onClick={onDone} data-lesson-tool className="mt-1 block ps-4 text-xs text-gold underline-offset-4 hover:underline">{l.linkedTool.ctaText[lang]}</Link>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const toolsBlock = path.tools.length > 0 && (
+    <section key="tools" data-path-block="tools">
+      <div className={SECTION}>{beginner ? PATH_LABELS.tryIt[lang] : PATH_LABELS.openTools[lang]}</div>
+      {firstBlock === "tools" && (
+        <div data-welcome-primary className={PRIMARY}>
+          <div className="text-xs font-semibold text-gold">{PATH_LABELS.startHere[lang]}</div>
+          <Link href={path.tools[0].href} onClick={onDone} className="btn-primary mt-2 flex w-full items-center justify-center gap-2 text-sm">{PATH_LABELS.open[lang]} {toolLabel(path.tools[0].labelKey)}<span aria-hidden className="rtl:rotate-180">→</span></Link>
+        </div>
+      )}
+      <ul className="mt-2 space-y-2">
+        {path.tools.slice(firstBlock === "tools" ? 1 : 0).map((tool) => (
+          <li key={tool.key} data-tool={tool.key}><Link href={tool.href} onClick={onDone} className={ROW}><span>{toolLabel(tool.labelKey)}</span><Arrow /></Link></li>
+        ))}
+      </ul>
+    </section>
+  );
+  const blocks = path.lead === "lessons" ? [lessonsBlock, toolsBlock] : [toolsBlock, lessonsBlock];
+  return (
+    <div data-path={experience} data-path-interest={interest}>
+      <h2 id="welcome-title" className="pe-8 text-xl font-bold tracking-tight sm:text-2xl">{PATH_HEADING[experience][lang]}</h2>
+      <p className="mt-1 text-sm font-semibold text-gold" data-path-chip><span aria-hidden>{ICON[interest]}</span> {UI.opts[interest].t[lang]}</p>
+      <p className="mt-2 text-sm text-text-muted" data-path-description>{PATH_DESCRIPTION[experience][interest][lang]}</p>
+      {blocks}
+      <ul className="mt-3 space-y-2" data-path-next>
+        <li><Link href={path.workflow.href} onClick={onDone} className={ROW}><span>{beginner ? PATH_LABELS.guided[lang] : PATH_LABELS.direct[lang]}</span><Arrow /></Link></li>
+      </ul>
+      {(path.destinations.length > 0 || video) && (
+        <>
+          <div className={SECTION}>{PATH_LABELS.moreLearning[lang]}</div>
+          <ul className="mt-2 space-y-2" data-path-more>
+            {path.destinations.includes("academy") && <li><Link href="/academy" onClick={onDone} className={ROW}><span>{UI.academy[lang]}</span><Arrow /></Link></li>}
+            {video && <li data-path-video={video.id}><Link href={`/videos/${video.id}`} onClick={onDone} className={ROW}><span>{PATH_LABELS.watch[lang]}: {pick(video.title, lang)}</span><Arrow /></Link></li>}
+            {path.destinations.includes("videos") && <li><Link href="/videos" onClick={onDone} className={ROW}><span>{UI.videos[lang]}</span><Arrow /></Link></li>}
+          </ul>
+        </>
+      )}
+      <p className="mt-4 text-xs text-text-muted">{UI.recNote[lang]}</p>
+    </div>
+  );
+}
+
+export function WelcomeView({ lang, t, selected, step, onChoose, onLater, onDone, onLang, onBack, firstRef, experience = null, onExperience, onPrev, showSignUp = false, videos = [] }: {
   lang: "en" | "ar" | "fr"; t: (k: string) => string; selected: Interest | null; step: "experience" | "choose" | "done";
   onChoose: (i: Interest) => void; onLater: () => void; onDone: () => void; onLang?: (l: "en" | "fr" | "ar") => void; onBack?: () => void; firstRef?: React.Ref<HTMLButtonElement>;
   /** ATLAS-GUIDE-v1: step 1 (experience). `onPrev` shows "Back" on step 2; `showSignUp` adds the optional free-account link for visitors. */
   experience?: Experience | null; onExperience?: (e: Experience) => void; onPrev?: () => void; showSignUp?: boolean;
+  /** PERSONALIZE-STAGE1-v1: the published videos (already loaded) the final screen may pick one from. */
+  videos?: Video[];
 }) {
   const recs = selected ? startHere({ experience, interest: selected }) : [];
   const label = (k: string) => (k === "welcome.academy" ? UI.academy[lang] : k === "welcome.videos" ? UI.videos[lang] : t(k));
@@ -106,6 +188,10 @@ export function WelcomeView({ lang, t, selected, step, onChoose, onLater, onDone
                 <span aria-hidden className="rtl:rotate-180">←</span>{UI.back[lang]}
               </button>
             )}
+            {experience && selected ? (
+              <PathBody lang={lang} t={t} experience={experience} interest={selected} videos={videos} onDone={onDone} />
+            ) : (
+              <>
             <h2 id="welcome-title" className="pe-8 text-xl font-bold tracking-tight sm:text-2xl">{selected ? UI.opts[selected].t[lang] : UI.title[lang]}</h2>
             {recs.length > 0 ? (
               <>
@@ -125,6 +211,8 @@ export function WelcomeView({ lang, t, selected, step, onChoose, onLater, onDone
                 <p className="mt-4 text-xs text-text-muted">{UI.recNote[lang]}</p>
               </>
             ) : <p className="mt-2 text-sm text-text-muted">{UI.exploreDone[lang]}</p>}
+              </>
+            )}
             <div className="mt-5 text-center"><button type="button" onClick={onDone} className="btn-primary text-sm">{UI.done[lang]}</button></div>
             {showSignUp && <div className="mt-3 text-center"><Link href="/sign-up" onClick={onDone} data-welcome-signup className="text-sm text-text-muted underline-offset-4 hover:text-gold hover:underline">{UI.signUp[lang]}</Link></div>}
           </>
@@ -148,6 +236,19 @@ export default function WelcomePopup() {
   const ready = isLoaded || waited;
   const firstRef = useRef<HTMLButtonElement>(null);
   const signedIn = !!(isLoaded && isSignedIn && userId);
+  // PERSONALIZE-STAGE1-v1: the published videos, fetched once and only when the final screen is reached. If it fails the screen simply shows no video.
+  const [videos, setVideos] = useState<Video[]>([]);
+  const videosAsked = useRef(false);
+  useEffect(() => {
+    if (!open || step !== "done" || videosAsked.current) return;
+    videosAsked.current = true;
+    let off = false;
+    fetch("/api/home-videos")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("bad status"))))
+      .then((d: { videos?: Video[] }) => { if (!off && Array.isArray(d.videos)) setVideos(d.videos); })
+      .catch(() => { /* no video suggestion */ });
+    return () => { off = true; };
+  }, [open, step]);
 
   // Decide once the sign-in state is known, on the pages where the popup may appear by itself.
   // Signed-in members are asked only after their account profile has been joined with this device's (lib/profileSync.ts),
@@ -189,6 +290,6 @@ export default function WelcomePopup() {
   const choose = (i: Interest) => { setSelected(i); saveProfile({ interest: i }, signedIn); setStep("done"); };
   return (
     <WelcomeView lang={lang} t={t} selected={selected} experience={experience} step={step} onExperience={chooseExperience} onChoose={choose} onLater={later}
-      onDone={() => setOpen(false)} onLang={setLang} onBack={() => setStep("choose")} onPrev={() => setStep("experience")} firstRef={firstRef} showSignUp={!signedIn} />
+      onDone={() => setOpen(false)} onLang={setLang} onBack={() => setStep("choose")} onPrev={() => setStep("experience")} firstRef={firstRef} showSignUp={!signedIn} videos={videos} />
   );
 }

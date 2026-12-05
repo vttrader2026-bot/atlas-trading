@@ -171,7 +171,9 @@ describe("WelcomeView two steps", () => {
     expect(trader.indexOf('href="/analyzer"')).toBeLessThan(trader.indexOf('href="/radar"')); expect(trader).toContain('href="/risk"');
     const beginner = html({ step: "done", selected: "spot", experience: "beginner" });
     expect(beginner.indexOf('href="/radar"')).toBeLessThan(beginner.indexOf('href="/analyzer"')); expect(beginner).not.toContain('href="/risk"');
-    expect(html({ step: "done", selected: "explore", experience: "trader" })).not.toContain("href=");
+    // Stage 1: Explore with a KNOWN experience now reads as a path too; with an unknown experience it still shows nothing.
+    expect(html({ step: "done", selected: "explore", experience: "trader" })).toContain('data-path="trader"');
+    expect(html({ step: "done", selected: "explore" })).not.toContain("href=");
   });
   it("the free-account link appears only when asked (visitors), on the final screen, in EN/AR/FR; it is optional", () => {
     expect(html({ step: "done", selected: "spot" })).not.toContain("data-welcome-signup");
