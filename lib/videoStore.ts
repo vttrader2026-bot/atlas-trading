@@ -6,8 +6,8 @@
 import { cache } from "react";
 import { getRedis } from "@/lib/redis";
 import {
-  CATEGORY_ORDER, SEED_VIDEOS, buildVideos, parseYouTubeId, ID_RE,
-  type Localized, type StoredVideo, type Video, type VideoCategory, type VideoStatus,
+  CATEGORY_ORDER, SEED_VIDEOS, buildVideos, parseYouTubeId, ID_RE, isVideoTool, isVideoTopic,
+  type Localized, type StoredVideo, type Video, type VideoCategory, type VideoStatus, type VideoTool, type VideoTopic,
 } from "@/lib/videos";
 
 export const VIDEOS_KEY = "atlas:videos";
@@ -37,6 +37,9 @@ export type VideoFields = {
   category: VideoCategory | null;
   date: string | null;
   status: VideoStatus;
+  /** ATLAS-GUIDE-v1: optional classification. `tool` is only kept together with topic "platform". */
+  topic?: VideoTopic | null;
+  tool?: VideoTool | null;
 };
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -88,6 +91,21 @@ export function parseVideoFields(body: Record<string, unknown>, partial = false)
     else if (validDate(d)) out.date = d;
     else return { ok: false, error: "Use a real date (YYYY-MM-DD)." };
   }
+  // ATLAS-GUIDE-v1: topic and tool. Empty means "not classified". A tool only makes sense for an Atlas tutorial.
+  if (!partial || has("topic")) {
+    const t = body.topic;
+    if (t === undefined || t === null || t === "") out.topic = null;
+    else if (isVideoTopic(t)) out.topic = t;
+    else return { ok: false, error: "Choose a valid topic." };
+  }
+  if (!partial || has("tool")) {
+    const t = body.tool;
+    if (t === undefined || t === null || t === "") out.tool = null;
+    else if (isVideoTool(t)) out.tool = t;
+    else return { ok: false, error: "Choose a valid Atlas tool." };
+  }
+  if (out.tool && out.topic !== undefined && out.topic !== "platform") return { ok: false, error: "Choose a tool only for an Atlas tutorial." };
+  if (out.topic !== undefined && out.topic !== "platform" && out.tool === undefined) out.tool = null; // changing away from "platform" clears the tool
   if (!partial || has("status")) {
     const s = body.status;
     if (s === "published" || s === "draft") out.status = s;
@@ -118,6 +136,9 @@ export function normalizeRecord(raw: unknown, idHint?: string): StoredVideo | nu
     id, title, description,
     category: typeof o.category === "string" && (CATEGORY_ORDER as string[]).includes(o.category) ? (o.category as VideoCategory) : null,
     date: validDate(o.date) ? o.date : null,
+    // ATLAS-GUIDE-v1: records saved before these fields existed (or with unknown values) are simply "not classified".
+    topic: isVideoTopic(o.topic) ? o.topic : null,
+    tool: o.topic === "platform" && isVideoTool(o.tool) ? o.tool : null,
     status: o.status === "published" ? "published" : "draft", // anything unclear stays private
     position: typeof o.position === "number" && Number.isFinite(o.position) ? o.position : 0,
     createdAt: typeof o.createdAt === "number" ? o.createdAt : 0,
@@ -152,7 +173,7 @@ export async function readAll(redis: VideoRedis): Promise<StoredVideo[]> {
 }
 
 /** What the public may see: published only, with admin-only fields stripped. */
-export const toPublic = (v: StoredVideo): Video => ({ id: v.id, title: v.title, description: v.description, category: v.category, date: v.date, publishedAt: v.publishedAt });
+export const toPublic = (v: StoredVideo): Video => ({ id: v.id, title: v.title, description: v.description, category: v.category, date: v.date, publishedAt: v.publishedAt, ...(v.topic ? { topic: v.topic } : {}), ...(v.topic === "platform" && v.tool ? { tool: v.tool } : {}) }); // topic/tool only when classified: unclassified videos keep their exact old public shape
 export const publishedOnly = (all: StoredVideo[]): Video[] => all.filter((v) => v.status === "published").map(toPublic);
 
 // ---------- writing ----------
@@ -173,6 +194,7 @@ export async function updateVideo(redis: VideoRedis, id: string, patch: Partial<
   const cur = normalizeRecord(await redis.hget(VIDEOS_KEY, id), id);
   if (!cur) return null;
   const next: StoredVideo = { ...cur, ...patch, id, updatedAt: now }; // the YouTube ID never changes
+  if (next.topic !== "platform") next.tool = null; // a tool belongs to an Atlas tutorial only
   // Going live (new, or a draft being published) starts the NEW period; editing a live video does not.
   if (patch.status === "published" && cur.status !== "published") next.publishedAt = now;
   await redis.hset(VIDEOS_KEY, { [id]: next });

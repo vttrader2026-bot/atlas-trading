@@ -9,6 +9,7 @@ const WhatsAppSupportButton = dynamic(() => import("@/components/WhatsAppSupport
 const WelcomePopup = dynamic(() => import("@/components/WelcomePopup"), { ssr: false });
 const EmailRecoveryNotice = dynamic(() => import("@/components/EmailRecoveryNotice"), { ssr: false });
 const AnnouncementPopup = dynamic(() => import("@/components/AnnouncementPopup"), { ssr: false });
+const ProfileSync = dynamic(() => import("@/components/ProfileSync"), { ssr: false }); // ATLAS-GUIDE-v1: renders nothing
 
 export default function LazyGlobals() {
   const [ready, setReady] = useState(false);
@@ -25,6 +26,7 @@ export default function LazyGlobals() {
   return (
     <>
       <WhatsAppSupportButton />
+      <ProfileSync />
       <WelcomePopup />
       <EmailRecoveryNotice />
       <AnnouncementPopup />

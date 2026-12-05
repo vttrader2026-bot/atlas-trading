@@ -80,7 +80,7 @@ describe("WelcomeView", () => {
     expect(html({ selected: "spot" })).toContain('aria-pressed="true"');
     const c = read("components/WelcomePopup.tsx");
     expect(c).toContain('onBack={() => setStep("choose")}');
-    expect(c.slice(c.indexOf("const choose ="))).toContain("writeLocalInterest({ interest: i"); // choosing again re-saves the new interest
+    expect(c.slice(c.indexOf("const choose ="))).toContain("saveProfile({ interest: i }"); // choosing again re-saves the new interest (device + account, via lib/profileSync.ts)
   });
   it("has an EN / FR / AR selector that marks the current language and switches through the site language setting", () => {
     const out = html({ lang: "fr", onLang() {} });
@@ -114,7 +114,9 @@ describe("wiring", () => {
     expect(read("app/layout.tsx")).toContain("<LazyGlobals />");
     expect(read("components/LazyGlobals.tsx")).toContain("<WelcomePopup />");
     const c = read("components/WelcomePopup.tsx");
-    for (const s of ["/api/me/interest", "readLocalInterest", "writeLocalInterest", "INTEREST_EVENT", "Escape", "WELCOME_PATHS"]) expect(c).toContain(s);
+    // ATLAS-GUIDE-v1: saving and the account request moved into lib/profileSync.ts (shared with the global sync); the popup uses them.
+    for (const s of ["syncProfile", "saveProfile", "readLocalInterest", "INTEREST_EVENT", "Escape", "WELCOME_PATHS"]) expect(c).toContain(s);
+    expect(read("lib/profileSync.ts")).toContain("/api/me/interest");
     expect(c).not.toMatch(/router\.(push|replace)|redirect\(/);
     expect(read("components/Footer.tsx")).toContain("INTEREST_EVENT");
   });

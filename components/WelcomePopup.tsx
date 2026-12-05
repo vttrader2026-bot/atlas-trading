@@ -1,5 +1,5 @@
 "use client";
-// WELCOME-v1: "What brings you to Atlas?" popup. Shown once to first-time visitors and to signed-in members with no saved interest, on the
+// WELCOME-v1 / ATLAS-GUIDE-v1: "What brings you to Atlas?" popup, now two steps: experience (Beginner / Already a Trader), then interest. Shown once to first-time visitors and to signed-in members with no saved interest, on the
 // homepage and /workflow only. The choice is kept on this device and, when signed in, on the account (a choice made before sign-up is
 // attached to the account afterwards). Never blocks any feature; "Maybe later" (or Esc / tapping outside) dismisses it for good.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -7,13 +7,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useLanguage } from "@/lib/i18n";
-import { INTERESTS, INTEREST_EVENT, RECOMMENDED, WELCOME_PATHS, normalizeInterest, readLocalInterest, writeLocalInterest, type Interest, type StoredInterest } from "@/lib/interest";
+import { EXPERIENCES, INTERESTS, INTEREST_EVENT, WELCOME_PATHS, readLocalInterest, shouldAutoAsk, type Experience, type Interest, type StoredInterest } from "@/lib/interest";
+import { startHere } from "@/lib/atlasGuide";
+import { saveProfile, syncProfile } from "@/lib/profileSync";
 import type { L3 } from "@/lib/studio";
 
 const L = (en: string, ar: string, fr: string): L3 => ({ en, ar, fr });
 const UI = {
   title: L("Welcome to Atlas Trading", "مرحباً بك في أطلس ترايدينغ", "Bienvenue sur Atlas Trading"),
   sub: L("Welcome! Let's personalize your Atlas experience. What brings you here today?", "أهلاً بك! لنخصّص تجربتك في أطلس. ما الذي يجذبك إلى هنا اليوم؟", "Bienvenue ! Personnalisons votre expérience Atlas. Qu'est-ce qui vous amène aujourd'hui ?"),
+  subExp: L("Welcome! Let's personalize your Atlas experience. First, how would you describe yourself?", "أهلاً بك! لنخصّص تجربتك في أطلس. أولاً، كيف تصف نفسك؟", "Bienvenue ! Personnalisons votre expérience Atlas. D'abord, comment vous décrivez-vous ?"),
+  stepOf: L("Step {n} of 2", "الخطوة {n} من 2", "Étape {n} sur 2"),
+  expOpts: {
+    beginner: { t: L("I'm a Beginner", "أنا مبتدئ", "Je suis débutant"), d: L("New to crypto or trading. Start with the basics.", "جديد على العملات الرقمية أو التداول. ابدأ بالأساسيات.", "Nouveau dans la crypto ou le trading. Commençons par les bases.") },
+    trader: { t: L("I'm Already a Trader", "أنا متداول بالفعل", "Je suis déjà trader"), d: L("I already trade. Show me the tools.", "أتداول بالفعل. أرني الأدوات.", "Je trade déjà. Montrez-moi les outils.") },
+  } as Record<Experience, { t: L3; d: L3 }>,
+  signUp: L("Create a free account to keep these choices", "أنشئ حساباً مجانياً للاحتفاظ بهذه الاختيارات", "Créez un compte gratuit pour conserver ces choix"),
   later: L("Maybe later", "ربما لاحقاً", "Plus tard"), close: L("Close", "إغلاق", "Fermer"),
   recTitle: L("Good places to start", "أماكن مناسبة للبدء", "Bons points de départ"), exploreDone: L("You'll see the full Atlas experience. You can change this any time from the footer.", "ستحصل على تجربة أطلس الكاملة. يمكنك التغيير في أي وقت من أسفل الصفحة.", "Vous verrez l'expérience Atlas complète. Vous pouvez modifier cela à tout moment depuis le pied de page."),
   recNote: L("You can change this any time from the footer.", "يمكنك التغيير في أي وقت من أسفل الصفحة.", "Vous pouvez modifier cela à tout moment depuis le pied de page."),
@@ -30,20 +39,15 @@ const UI = {
   } as Record<Interest, { t: L3; d: L3 }>,
 };
 const ICON: Record<Interest, string> = { spot: "📈", invest: "🏛️", learn: "🎓", explore: "🧭" };
+const EXP_ICON: Record<Experience, string> = { beginner: "🌱", trader: "📊" };
 
-async function saveRemote(body: { interest?: Interest; dismissed?: true }): Promise<void> {
-  try {
-    await fetch("/api/me/interest", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  } catch {
-    /* the device copy still holds the choice; it is attached to the account on a later visit */
-  }
-}
-
-export function WelcomeView({ lang, t, selected, step, onChoose, onLater, onDone, onLang, onBack, firstRef }: {
-  lang: "en" | "ar" | "fr"; t: (k: string) => string; selected: Interest | null; step: "choose" | "done";
+export function WelcomeView({ lang, t, selected, step, onChoose, onLater, onDone, onLang, onBack, firstRef, experience = null, onExperience, onPrev, showSignUp = false }: {
+  lang: "en" | "ar" | "fr"; t: (k: string) => string; selected: Interest | null; step: "experience" | "choose" | "done";
   onChoose: (i: Interest) => void; onLater: () => void; onDone: () => void; onLang?: (l: "en" | "fr" | "ar") => void; onBack?: () => void; firstRef?: React.Ref<HTMLButtonElement>;
+  /** ATLAS-GUIDE-v1: step 1 (experience). `onPrev` shows "Back" on step 2; `showSignUp` adds the optional free-account link for visitors. */
+  experience?: Experience | null; onExperience?: (e: Experience) => void; onPrev?: () => void; showSignUp?: boolean;
 }) {
-  const recs = selected ? RECOMMENDED[selected] : [];
+  const recs = selected ? startHere({ experience, interest: selected }) : [];
   const label = (k: string) => (k === "welcome.academy" ? UI.academy[lang] : k === "welcome.videos" ? UI.videos[lang] : t(k));
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="welcome-title" dir={lang === "ar" ? "rtl" : "ltr"} data-welcome
@@ -58,8 +62,30 @@ export function WelcomeView({ lang, t, selected, step, onChoose, onLater, onDone
             ))}
           </div>
         )}
-        {step === "choose" ? (
+        {step === "experience" ? (
           <>
+            <div className="text-label text-gold" data-welcome-step>{UI.stepOf[lang].replace("{n}", "1")}</div>
+            <h2 id="welcome-title" className="mt-1 pe-8 text-xl font-bold tracking-tight sm:text-2xl">{UI.title[lang]}</h2>
+            <p className="mt-2 text-sm text-text-muted">{UI.subExp[lang]}</p>
+            <div className="mt-5 grid gap-2.5 sm:grid-cols-2" role="group" aria-label={UI.subExp[lang]}>
+              {EXPERIENCES.map((x, idx) => (
+                <button key={x} type="button" ref={idx === 0 ? firstRef : undefined} aria-pressed={experience === x} data-experience={x} onClick={() => onExperience?.(x)}
+                  className={`rounded-xl border p-3.5 text-start transition-colors hover:border-gold/60 ${experience === x ? "border-gold/60 bg-gold/10" : "border-line bg-surface-raised"}`}>
+                  <div className="flex items-center gap-2 text-sm font-semibold"><span aria-hidden>{EXP_ICON[x]}</span>{UI.expOpts[x].t[lang]}</div>
+                  <div className="mt-1 text-xs leading-relaxed text-text-muted">{UI.expOpts[x].d[lang]}</div>
+                </button>
+              ))}
+            </div>
+            <div className="mt-4 text-center"><button type="button" onClick={onLater} className="text-sm text-text-muted underline-offset-4 hover:text-text hover:underline">{UI.later[lang]}</button></div>
+          </>
+        ) : step === "choose" ? (
+          <>
+            {onPrev && (
+              <button type="button" onClick={onPrev} data-welcome-prev className="mb-3 flex items-center gap-1.5 rounded-md py-1 text-sm text-text-muted transition-colors hover:text-text">
+                <span aria-hidden className="rtl:rotate-180">←</span>{UI.back[lang]}
+              </button>
+            )}
+            {onPrev && <div className="text-label text-gold" data-welcome-step>{UI.stepOf[lang].replace("{n}", "2")}</div>}
             <h2 id="welcome-title" className="pe-8 text-xl font-bold tracking-tight sm:text-2xl">{UI.title[lang]}</h2>
             <p className="mt-2 text-sm text-text-muted">{UI.sub[lang]}</p>
             <div className="mt-5 grid gap-2.5 sm:grid-cols-2" role="group" aria-label={UI.title[lang]}>
@@ -86,20 +112,21 @@ export function WelcomeView({ lang, t, selected, step, onChoose, onLater, onDone
                 <p className="mt-2 text-sm text-text-muted">{UI.recTitle[lang]}</p>
                 {recs.filter((r) => r.primary).map((r) => (
                   <div key={r.href} data-welcome-primary className="mt-4 rounded-xl border border-gold/60 bg-gold/10 p-4">
-                    <div className="text-base font-semibold">{label(r.label)}</div>
+                    <div className="text-base font-semibold">{label(r.labelKey)}</div>
                     <p className="mt-1 text-sm text-text-muted">{UI.academyBody[lang]}</p>
                     <Link href={r.href} onClick={onDone} className="btn-primary mt-3 flex w-full items-center justify-center gap-2 text-sm">{UI.academyCta[lang]}<span aria-hidden className="rtl:rotate-180">→</span></Link>
                   </div>
                 ))}
                 <ul className="mt-3 space-y-2">
                   {recs.filter((r) => !r.primary).map((r) => (
-                    <li key={r.href}><Link href={r.href} onClick={onDone} className="flex items-center justify-between rounded-xl border border-line bg-surface-raised px-4 py-3 text-sm font-medium transition-colors hover:border-gold/60"><span>{label(r.label)}</span><span aria-hidden className="text-gold rtl:rotate-180">→</span></Link></li>
+                    <li key={r.href}><Link href={r.href} onClick={onDone} className="flex items-center justify-between rounded-xl border border-line bg-surface-raised px-4 py-3 text-sm font-medium transition-colors hover:border-gold/60"><span>{label(r.labelKey)}</span><span aria-hidden className="text-gold rtl:rotate-180">→</span></Link></li>
                   ))}
                 </ul>
                 <p className="mt-4 text-xs text-text-muted">{UI.recNote[lang]}</p>
               </>
             ) : <p className="mt-2 text-sm text-text-muted">{UI.exploreDone[lang]}</p>}
             <div className="mt-5 text-center"><button type="button" onClick={onDone} className="btn-primary text-sm">{UI.done[lang]}</button></div>
+            {showSignUp && <div className="mt-3 text-center"><Link href="/sign-up" onClick={onDone} data-welcome-signup className="text-sm text-text-muted underline-offset-4 hover:text-gold hover:underline">{UI.signUp[lang]}</Link></div>}
           </>
         )}
       </div>
@@ -109,63 +136,59 @@ export function WelcomeView({ lang, t, selected, step, onChoose, onLater, onDone
 
 export default function WelcomePopup() {
   const { lang, t, setLang } = useLanguage();
-  const { isLoaded, isSignedIn } = useAuth();
+  const { isLoaded, isSignedIn, userId } = useAuth();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<"choose" | "done">("choose");
+  const [step, setStep] = useState<"experience" | "choose" | "done">("experience");
   const [selected, setSelected] = useState<Interest | null>(null);
-  const synced = useRef(false);
+  const [experience, setExperience] = useState<Experience | null>(null);
   // If the sign-in service is slow or blocked, treat the visitor as signed out after a moment instead of never asking.
   const [waited, setWaited] = useState(false);
   useEffect(() => { const t = setTimeout(() => setWaited(true), 2500); return () => clearTimeout(t); }, []);
   const ready = isLoaded || waited;
   const firstRef = useRef<HTMLButtonElement>(null);
+  const signedIn = !!(isLoaded && isSignedIn && userId);
 
   // Decide once the sign-in state is known, on the pages where the popup may appear by itself.
+  // Signed-in members are asked only after their account profile has been joined with this device's (lib/profileSync.ts),
+  // so someone who already chose an interest - on any device, or before registering - is never asked again.
   useEffect(() => {
     if (!ready || !WELCOME_PATHS.includes(pathname)) return;
     let off = false, timer: ReturnType<typeof setTimeout> | undefined;
-    const show = (cur: StoredInterest) => { timer = setTimeout(() => { if (!off) { setSelected(cur.interest); setStep("choose"); setOpen(true); } }, 1200); };
+    const show = (cur: StoredInterest) => { timer = setTimeout(() => { if (!off) { setSelected(cur.interest); setExperience(cur.experience ?? null); setStep("experience"); setOpen(true); } }, 1200); };
     (async () => {
-      const local = readLocalInterest();
-      if (!isSignedIn) { if (!local.interest && !local.dismissed) show(local); return; }
-      let server: StoredInterest | null = null;
-      if (!synced.current) {
-        try {
-          const r = await fetch("/api/me/interest", { cache: "no-store" });
-          if (r.ok) server = normalizeInterest(await r.json());
-        } catch { /* fall back to the device copy */ }
-      }
+      const profile = isSignedIn && userId ? await syncProfile(userId) : readLocalInterest();
       if (off) return;
-      synced.current = true;
-      if (server?.interest) { writeLocalInterest(server); return; }                // already chosen on the account
-      if (local.interest) { if (server) void saveRemote({ interest: local.interest }); return; } // chosen as a visitor: attach it to the account
-      if (local.dismissed || server?.dismissed) return;
-      show(local);
+      if (shouldAutoAsk(profile)) show(profile);
     })();
     return () => { off = true; if (timer) clearTimeout(timer); };
-  }, [ready, isSignedIn, pathname]);
+  }, [ready, isSignedIn, userId, pathname]);
 
-  // "Personalize Atlas" in the footer reopens it with the current choice highlighted.
+  // "Personalize Atlas" in the footer reopens it (from the first question) with the current choices highlighted.
   useEffect(() => {
-    const reopen = () => { setSelected(readLocalInterest().interest); setStep("choose"); setOpen(true); };
+    const reopen = () => { const cur = readLocalInterest(); setSelected(cur.interest); setExperience(cur.experience ?? null); setStep("experience"); setOpen(true); };
     window.addEventListener(INTEREST_EVENT, reopen);
     return () => window.removeEventListener(INTEREST_EVENT, reopen);
   }, []);
 
+  // "Maybe later" / Esc / tapping outside closes it. Answers already given are kept; with no interest chosen it is not offered again on its own.
   const later = useCallback(() => {
     setOpen(false);
-    if (!readLocalInterest().interest) { writeLocalInterest({ interest: null, dismissed: true }); if (isSignedIn) void saveRemote({ dismissed: true }); }
-  }, [isSignedIn]);
+    if (!readLocalInterest().interest) saveProfile({ dismissed: true }, signedIn);
+  }, [signedIn]);
   useEffect(() => {
     if (!open) return;
     firstRef.current?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") later(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, later]);
+  }, [open, step, later]);
 
   if (!open) return null;
-  const choose = (i: Interest) => { setSelected(i); writeLocalInterest({ interest: i, dismissed: false }); if (isSignedIn) void saveRemote({ interest: i }); setStep("done"); };
-  return <WelcomeView lang={lang} t={t} selected={selected} step={step} onChoose={choose} onLater={later} onDone={() => setOpen(false)} onLang={setLang} onBack={() => setStep("choose")} firstRef={firstRef} />;
+  const chooseExperience = (x: Experience) => { setExperience(x); saveProfile({ experience: x }, signedIn); setStep("choose"); };
+  const choose = (i: Interest) => { setSelected(i); saveProfile({ interest: i }, signedIn); setStep("done"); };
+  return (
+    <WelcomeView lang={lang} t={t} selected={selected} experience={experience} step={step} onExperience={chooseExperience} onChoose={choose} onLater={later}
+      onDone={() => setOpen(false)} onLang={setLang} onBack={() => setStep("choose")} onPrev={() => setStep("experience")} firstRef={firstRef} showSignUp={!signedIn} />
+  );
 }

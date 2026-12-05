@@ -6,17 +6,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { adminApi } from "@/components/admin/adminApi";
 import VideoPlayer from "@/components/videos/VideoPlayer";
-import { CATEGORY_LABELS, CATEGORY_ORDER, parseYouTubeId, pick, thumbMedium, type Lang, type StoredVideo, type VideoCategory, type VideoStatus } from "@/lib/videos";
+import { CATEGORY_LABELS, CATEGORY_ORDER, TOOL_LABELS, TOPIC_LABELS, VIDEO_TOOLS, VIDEO_TOPICS, parseYouTubeId, pick, thumbMedium, type Lang, type StoredVideo, type VideoCategory, type VideoStatus, type VideoTool, type VideoTopic } from "@/lib/videos";
 
 type Form = {
   url: string; titleEn: string; descriptionEn: string; titleAr: string; descriptionAr: string; titleFr: string; descriptionFr: string;
   category: VideoCategory | ""; date: string; status: VideoStatus;
+  topic: VideoTopic | ""; tool: VideoTool | ""; // ATLAS-GUIDE-v1: optional; "" = not classified
 };
 const today = () => new Date().toISOString().slice(0, 10);
-const emptyForm = (): Form => ({ url: "", titleEn: "", descriptionEn: "", titleAr: "", descriptionAr: "", titleFr: "", descriptionFr: "", category: "tutorials", date: today(), status: "published" });
+const emptyForm = (): Form => ({ url: "", titleEn: "", descriptionEn: "", titleAr: "", descriptionAr: "", titleFr: "", descriptionFr: "", category: "tutorials", date: today(), status: "published", topic: "", tool: "" });
 const toForm = (v: StoredVideo): Form => ({
   url: `https://youtu.be/${v.id}`, titleEn: v.title.en, descriptionEn: v.description.en, titleAr: v.title.ar ?? "", descriptionAr: v.description.ar ?? "",
-  titleFr: v.title.fr ?? "", descriptionFr: v.description.fr ?? "", category: v.category ?? "", date: v.date ?? "", status: v.status,
+  titleFr: v.title.fr ?? "", descriptionFr: v.description.fr ?? "", category: v.category ?? "", date: v.date ?? "", status: v.status, topic: v.topic ?? "", tool: v.tool ?? "",
 });
 
 function Thumb({ id, className = "" }: { id: string; className?: string }) {
@@ -175,6 +176,22 @@ export function VideosPanel() {
             </Field>
           </div>
 
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Field id="vid-topic" label="What is this video about? (optional)">
+              <select id="vid-topic" value={form.topic} onChange={(e) => { const t = e.target.value as VideoTopic | ""; setForm((f) => ({ ...f, topic: t, tool: t === "platform" ? f.tool : "" })); }} className="input mt-1.5 w-full">
+                <option value="">Not classified</option>
+                {VIDEO_TOPICS.map((t) => <option key={t} value={t}>{t === "platform" ? "Atlas tutorial: how to use Atlas" : "Crypto education: learn crypto / trading"}</option>)}
+              </select>
+            </Field>
+            <Field id="vid-tool" label="Atlas tool shown (Atlas tutorials only)">
+              <select id="vid-tool" value={form.tool} disabled={form.topic !== "platform"} onChange={(e) => set("tool", e.target.value as VideoTool | "")} className="input mt-1.5 w-full disabled:opacity-50">
+                <option value="">No specific tool</option>
+                {VIDEO_TOOLS.map((t) => <option key={t} value={t}>{TOOL_LABELS[t]}</option>)}
+              </select>
+            </Field>
+          </div>
+          <p className="mt-2 text-xs text-text-muted">Used only to suggest the right video to visitors. It never hides or shows a video.</p>
+
           {formError && <p role="alert" className="mt-4 text-sm text-bear">{formError}</p>}
           <div className="mt-5 flex flex-wrap gap-3">
             <button type="submit" disabled={saving} className="btn-primary">
@@ -213,6 +230,7 @@ export function VideosPanel() {
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       <span className={`rounded-full border px-2 py-0.5 ${v.status === "published" ? "border-bull/50 text-bull" : "border-line text-text-muted"}`}>{v.status === "published" ? "Published" : "Draft"}</span>
                       {v.category && <span className="text-text-muted">{CATEGORY_LABELS[v.category].en}</span>}
+                      {v.topic && <span className="rounded-full border border-line px-2 py-0.5 text-text-muted">{TOPIC_LABELS[v.topic].en}{v.tool ? ` · ${TOOL_LABELS[v.tool]}` : ""}</span>}
                       {v.date && <span className="text-text-muted">{v.date}</span>}
                       <span className="font-data text-text-muted">{v.id}</span>
                     </div>

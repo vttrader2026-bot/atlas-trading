@@ -1,7 +1,7 @@
-// WELCOME-v1: the signed-in member's chosen interest (or "maybe later"), so it follows them across devices.
+// WELCOME-v1 / ATLAS-GUIDE-v1: the signed-in member's profile (interest, experience, or "maybe later"), so it follows them across devices.
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/userStore";
-import { isInterest, normalizeInterest } from "@/lib/interest";
+import { mergeProfile, normalizeInterest, parseProfilePatch } from "@/lib/interest";
 
 export const dynamic = "force-dynamic";
 const key = (userId: string) => `user:${userId}:interest`;
@@ -21,10 +21,11 @@ export async function GET() {
 export async function PUT(req: Request) {
   const ctx = await requireUser();
   if (ctx instanceof NextResponse) return ctx;
-  const body = (await req.json().catch(() => null)) as { interest?: unknown; dismissed?: unknown } | null;
-  if (!body || (!isInterest(body.interest) && body.dismissed !== true)) return NextResponse.json({ error: "Invalid preference" }, { status: 400, headers });
-  const value = normalizeInterest(isInterest(body.interest) ? { interest: body.interest } : { dismissed: true });
+  // ATLAS-GUIDE-v1: any valid subset of { interest, experience, dismissed } is MERGED into the saved profile, so saving one field never erases another.
+  const patch = parseProfilePatch(await req.json().catch(() => null));
+  if (!patch) return NextResponse.json({ error: "Invalid preference" }, { status: 400, headers });
   try {
+    const value = mergeProfile(await ctx.redis.get(key(ctx.userId)), patch);
     await ctx.redis.set(key(ctx.userId), value);
     return NextResponse.json(value, { headers });
   } catch (err) {

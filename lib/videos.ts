@@ -8,6 +8,24 @@ export type Lang = "en" | "ar" | "fr";
 export type Localized = { en: string; ar?: string; fr?: string };
 export type VideoCategory = "tutorials" | "updates" | "analysis" | "academy";
 
+// ATLAS-GUIDE-v1: what a video teaches. Optional on every video; records from before this field simply have none.
+//  "platform"  = how to use Atlas itself (an Atlas tutorial).   "education" = crypto / trading knowledge.
+// A platform tutorial may also name the one Atlas tool it demonstrates. Both only drive recommendations; they never hide or show a video.
+export type VideoTopic = "platform" | "education";
+export const VIDEO_TOPICS: readonly VideoTopic[] = ["platform", "education"] as const;
+export const TOPIC_LABELS: Record<VideoTopic, Record<Lang, string>> = {
+  platform: { en: "Atlas tutorials", ar: "دروس استخدام أطلس", fr: "Tutoriels Atlas" },
+  education: { en: "Crypto education", ar: "تعليم العملات الرقمية", fr: "Formation crypto" },
+};
+export const VIDEO_TOOLS = ["radar", "market-intelligence", "analyzer", "trade-plan", "risk", "journal", "watchlist", "trade-feed", "investor"] as const;
+export type VideoTool = (typeof VIDEO_TOOLS)[number];
+export const TOOL_LABELS: Record<VideoTool, string> = {
+  radar: "Radar", "market-intelligence": "Market Pulse", analyzer: "AI Analyzer", "trade-plan": "Trade Plan", risk: "Risk Calculator",
+  journal: "Journal / Dashboard", watchlist: "Watchlist", "trade-feed": "Trade Feed", investor: "Atlas Investor",
+};
+export const isVideoTopic = (v: unknown): v is VideoTopic => typeof v === "string" && (VIDEO_TOPICS as readonly string[]).includes(v);
+export const isVideoTool = (v: unknown): v is VideoTool => typeof v === "string" && (VIDEO_TOOLS as readonly string[]).includes(v);
+
 export type VideoEntry = {
   url: string;
   title: string | Localized;
@@ -50,6 +68,9 @@ export type Video = {
   description: Localized;
   category: VideoCategory | null;
   date: string | null;
+  /** ATLAS-GUIDE-v1: optional; absent on videos saved before the field existed. `tool` only ever accompanies topic "platform". */
+  topic?: VideoTopic | null;
+  tool?: VideoTool | null;
   /** When it went live (ms). Drives the NEW label and the bell indicator. Absent on the built-in seed list. */
   publishedAt?: number;
 };
