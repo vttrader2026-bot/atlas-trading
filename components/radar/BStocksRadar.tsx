@@ -2,9 +2,9 @@
 
 // BSTOCKS-v1: Radar "bStocks" tab. Market data only: no watchlist, no buy/sell, no trade workflow. The official token list comes from
 // /api/bstocks (Binance's tokenized-assets list, loaded on the server); live numbers come from the existing live ticker feed.
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatCompact, formatPrice } from "@/lib/binance";
-import { useLiveTickers } from "@/lib/useLiveTickers";
+import { useLiveStatus, useLiveTickers, useTickerMeta } from "@/lib/useLiveTickers";
 import { useLanguage } from "@/lib/i18n";
 import { ChangePill } from "@/components/market/MarketBits";
 import {
@@ -12,7 +12,12 @@ import {
   type BStockAsset, type BStockRow, type BStockSortDir, type BStockSortKey,
 } from "@/lib/bstocks";
 
-type Load = { state: "loading" } | { state: "unavailable" } | { state: "ready"; assets: BStockAsset[]; stale: boolean };
+import {
+  ageParts, connectionState, inactiveReason, listFreshness, priceFreshness, usSession,
+  type ConnectionState, type ListFreshness, type PriceFreshness, type UsSession,
+} from "@/lib/bstocksFreshness";
+
+type Load = { state: "loading" } | { state: "unavailable" } | { state: "ready"; assets: BStockAsset[]; stale: boolean; updatedAt: number | null };
 
 /** Crypto | bStocks switch shown at the top of Radar. */
 export function RadarMarketSwitch({ market, onChange }: { market: "crypto" | "bstocks"; onChange: (m: "crypto" | "bstocks") => void }) {
@@ -34,6 +39,47 @@ export function RadarMarketSwitch({ market, onChange }: { market: "crypto" | "bs
   );
 }
 
+/** Puts a React node where "{key}" is in a translated sentence (so times and numbers can stay left-to-right inside Arabic text). */
+function fillNode(template: string, key: string, node: ReactNode): ReactNode {
+  const parts = template.split(`{${key}}`);
+  return parts.map((part, i) => <Fragment key={i}>{part}{i < parts.length - 1 ? node : null}</Fragment>);
+}
+const DOT: Record<ConnectionState, string> = { live: "bg-bull", reconnecting: "bg-gold", "no-updates": "bg-gold", offline: "bg-bear" };
+const CONN_KEY: Record<ConnectionState, string> = { live: "live", reconnecting: "reconnecting", "no-updates": "noUpdates", offline: "offline" };
+
+/**
+ * BSTOCKS-FRESHNESS-v1: compact status bar. Four separate things: connection health, price freshness, list freshness, and (below the
+ * table header area) inactive tokens. The US-session line is an approximate hint, never a market status, and never a failure.
+ */
+export function StatusBar({ t, now, conn, price: pf, list, session, inactiveCount }: {
+  t: (k: string) => string; now: number; conn: ConnectionState; price: PriceFreshness; list: ListFreshness; session: UsSession; inactiveCount: number;
+}) {
+  const age = (at: number) => { const a = ageParts(now - at); return t(`bstocks.status.age.${a.unit}`).replace("{n}", String(a.n)); };
+  const warn = conn !== "live" ? (conn === "offline" ? "bstocks.status.connOffline" : conn === "no-updates" ? "bstocks.status.connNoUpdates" : "bstocks.status.connReconnecting") : pf.level === "delayed" ? "bstocks.status.priceDelayed" : null;
+  return (
+    <>
+      <div data-bstocks-status role="group" aria-label={t("bstocks.status.label")} className="mt-4 rounded-lg border border-line px-3 py-2 text-xs leading-relaxed text-text-muted sm:text-[13px]">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <li data-conn={conn} role="status" className="flex items-center gap-1.5 font-semibold text-text">
+            <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${DOT[conn]}`} />
+            <span className="sr-only">{t("bstocks.status.connLabel")}: </span>{t(`bstocks.status.conn.${CONN_KEY[conn]}`)}
+          </li>
+          <li data-prices={pf.level}>{pf.at === null ? t("bstocks.status.pricesWaiting") : fillNode(t("bstocks.status.prices"), "age", <bdi>{age(pf.at)}</bdi>)}</li>
+          {list.at !== null && <li data-list={list.level}>{fillNode(t("bstocks.status.list"), "age", <bdi>{age(list.at)}</bdi>)}</li>}
+          {inactiveCount > 0 && <li data-inactive-count>{t("bstocks.status.inactiveCount").replace("{n}", String(inactiveCount))}</li>}
+        </ul>
+        <p data-session={session.inRegularHours ? "in" : "out"} className="mt-1.5">
+          <span className="font-semibold text-text">{t("bstocks.status.sessionTitle")}: </span>
+          {fillNode(t(session.inRegularHours ? "bstocks.status.sessionIn" : "bstocks.status.sessionOut"), "time", <bdi dir="ltr" className="font-data">{session.etTime}</bdi>)}
+        </p>
+        <p className="mt-1 text-[11px] sm:text-xs">{t("bstocks.status.sessionNote")}</p>
+      </div>
+      {warn && <p data-warning="prices" role="status" className={`mt-3 text-sm ${conn === "offline" ? "text-bear" : "text-text-muted"}`}>{t(warn)}</p>}
+      {list.level === "old" && <p data-warning="list-old" role="status" className="mt-3 text-sm text-text-muted">{t("bstocks.status.listOld")}</p>}
+    </>
+  );
+}
+
 const price = (n: number | null) => (n === null ? "—" : `$${formatPrice(n)}`);
 const vol = (n: number | null) => (n === null ? "—" : `$${formatCompact(n)}`);
 const dirOptions = (key: BStockSortKey): { value: BStockSortDir; labelKey: string }[] =>
@@ -44,6 +90,8 @@ const dirOptions = (key: BStockSortKey): { value: BStockSortDir; labelKey: strin
 export default function BStocksRadar() {
   const { t } = useLanguage();
   const tickers = useLiveTickers();
+  const live = useLiveStatus();
+  const meta = useTickerMeta(tickers);
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<BStockSortKey>(BSTOCK_DEFAULT_SORT.key);
@@ -54,9 +102,9 @@ export default function BStocksRadar() {
     (async () => {
       try {
         const res = await fetch("/api/bstocks", { cache: "no-store" });
-        const d = (await res.json()) as { status?: string; stale?: boolean; assets?: unknown };
+        const d = (await res.json()) as { status?: string; stale?: boolean; updatedAt?: unknown; assets?: unknown };
         if (off) return;
-        if (res.ok && d.status === "ok" && Array.isArray(d.assets) && d.assets.length > 0) setLoad({ state: "ready", assets: d.assets as BStockAsset[], stale: d.stale === true });
+        if (res.ok && d.status === "ok" && Array.isArray(d.assets) && d.assets.length > 0) setLoad({ state: "ready", assets: d.assets as BStockAsset[], stale: d.stale === true, updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : null });
         else setLoad({ state: "unavailable" });
       } catch {
         if (!off) setLoad({ state: "unavailable" });
@@ -69,6 +117,12 @@ export default function BStocksRadar() {
   const shown = useMemo(() => sortBStocks(searchBStocks(rows, query), sortKey, sortDir), [rows, query, sortKey, sortDir]);
   const searching = query.trim().length > 0;
   const noPrice = rows.filter((r) => r.price === null).length;
+  const inactive = (r: BStockRow) => inactiveReason(r.volume, meta[r.symbol]?.trades, r.price !== null) !== null;
+  const inactiveCount = rows.filter(inactive).length;
+  const clock = live.now > 0 ? live.now : null; // nothing time-based is shown until the first tick
+  const online = typeof navigator === "undefined" ? true : navigator.onLine !== false;
+  // Prices stay visible during an outage, dimmed and flagged, while the connection is anything but live.
+  const feedStale = clock !== null && connectionState(live.status, clock, online) !== "live";
 
   return (
     <section data-bstocks className="mt-6">
@@ -82,7 +136,13 @@ export default function BStocksRadar() {
 
       {load.state === "ready" && (
         <>
-          {load.stale && <p role="status" className="mt-4 text-sm text-text-muted">{t("bstocks.stale")}</p>}
+          {load.stale && <p data-warning="list-stale" role="status" className="mt-4 text-sm text-text-muted">{t("bstocks.stale")}</p>}
+          {clock !== null && (
+            <StatusBar
+              t={t} now={clock} conn={connectionState(live.status, clock, online)} price={priceFreshness(live.status, clock)}
+              list={listFreshness(load.updatedAt, load.stale, clock)} session={usSession(clock)} inactiveCount={inactiveCount}
+            />
+          )}
           <div className="mt-6 flex flex-wrap items-center gap-2">
             <div className="relative w-full min-w-0 sm:w-auto sm:flex-1 sm:max-w-md">
               <label className="sr-only" htmlFor="bstocks-search">{t("bstocks.searchLabel")}</label>
@@ -116,7 +176,7 @@ export default function BStocksRadar() {
             <div className="panel mt-4 py-12 text-center text-base text-text-muted">{searching ? t("bstocks.searchEmpty") : t("bstocks.empty")}</div>
           ) : (
             <>
-              <div className="panel mt-4 hidden overflow-x-auto sm:block" data-bstocks-table>
+              <div className={`panel mt-4 hidden overflow-x-auto sm:block ${feedStale ? "opacity-70" : ""}`} data-bstocks-table data-stale={feedStale ? "true" : undefined}>
                 <table className="w-full min-w-[720px]">
                   <thead className="bg-surface-raised/40">
                     <tr>
@@ -137,7 +197,7 @@ export default function BStocksRadar() {
                           <span className="text-base">{r.name ?? "—"}</span>
                           {r.underlying && <span className="ms-2 inline-block"><span className="font-data text-xs text-text-muted" dir="ltr">{r.underlying}</span></span>}
                         </td>
-                        <td className="mkt-td font-data text-end text-base font-medium" dir="ltr">{r.price === null ? <span className="text-text-muted" title={t("bstocks.noPrice")}>—</span> : price(r.price)}</td>
+                        <td className="mkt-td font-data text-end text-base font-medium" dir="ltr">{r.price === null ? <span className="text-text-muted" title={t("bstocks.noPrice")}>—</span> : price(r.price)}{inactive(r) && <span data-inactive className="block text-[11px] font-normal text-text-muted" dir="auto">{t("bstocks.status.inactive")}</span>}</td>
                         <td className="mkt-td text-end"><ChangePill value={r.change} /></td>
                         <td className="mkt-td font-data text-end text-text-muted" dir="ltr">{vol(r.volume)}</td>
                         <td className="mkt-td font-data text-end text-text-muted" dir="ltr">{price(r.high)}</td>
@@ -147,13 +207,14 @@ export default function BStocksRadar() {
                   </tbody>
                 </table>
               </div>
-              <ul className="mt-4 grid gap-3 sm:hidden" data-bstocks-cards>
+              <ul className={`mt-4 grid gap-3 sm:hidden ${feedStale ? "opacity-70" : ""}`} data-bstocks-cards data-stale={feedStale ? "true" : undefined}>
                 {shown.map((r) => (
                   <li key={r.code} className="panel p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-data text-base font-semibold" dir="ltr">{r.code}</p>
                         <p className="truncate text-sm text-text-muted">{r.name ?? "—"}</p>
+                        {inactive(r) && <p data-inactive className="text-xs text-text-muted">{t("bstocks.status.inactive")}</p>}
                       </div>
                       <div className="text-end">
                         <p className="font-data text-base font-medium" dir="ltr">{price(r.price)}</p>
