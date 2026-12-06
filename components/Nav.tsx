@@ -17,6 +17,7 @@ import {
   IconRadar,
   IconAcademy,
   IconTradeFeed,
+  IconRisk,
 } from "@/components/icons";
 
 // Desktop "command bar" nav item: compact icon + label, with a restrained
@@ -213,6 +214,9 @@ export default function Nav() {
     label: t("nav.investor"),
   };
   const academyLink = { href: "/academy", icon: <IconAcademy className="w-[18px] h-[18px]" />, label: t("nav.academy") };
+  // RISK-NAV-v1: the Risk Calculator is a standalone main tool, between Trading and Investor (desktop and mobile).
+  const riskLink = { href: "/risk", icon: <IconRisk className="w-[18px] h-[18px]" />, label: t("nav.riskCalculator") };
+  const TOOL_LINKS = [riskLink];
   const COMMAND_LINKS = [investorLink];
 
   const eliteLabel = lang === "ar" ? "إيليت" : "Elite";
@@ -264,6 +268,9 @@ export default function Nav() {
           <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none rounded-lg border border-line/70 bg-surface/50 p-0.5 xl:p-1">
             <CommandNavLink href={homeLink.href} icon={homeLink.icon} label={homeLink.label} active={isOn(pathname, homeLink.href)} />
             <DropdownMenu label={t("nav.trading")} items={TRADING} pathname={pathname} icon={<IconTradeFeed className="w-[18px] h-[18px]" />} />
+            {TOOL_LINKS.map((link) => (
+              <CommandNavLink key={link.href} href={link.href} icon={link.icon} label={link.label} active={isOn(pathname, link.href)} />
+            ))}
             {COMMAND_LINKS.map((link) => (
               <CommandNavLink key={link.href} href={link.href} icon={link.icon} label={link.label} active={isOn(pathname, link.href)} />
             ))}
@@ -333,6 +340,11 @@ export default function Nav() {
                   ))}
                 </div>
               )}
+              {TOOL_LINKS.map((link) => (
+                <Link key={link.href} href={link.href} className={`px-2 py-2.5 text-sm transition-colors ${isOn(pathname, link.href) ? "text-text" : "text-text-muted hover:text-text"}`}>
+                  {link.label}
+                </Link>
+              ))}
               {COMMAND_LINKS.map((link) => (
                 <Link key={link.href} href={link.href} className={`px-2 py-2.5 text-sm transition-colors ${isOn(pathname, link.href) ? "text-text" : "text-text-muted hover:text-text"}`}>
                   {link.label}

@@ -6,7 +6,7 @@ import { isPrivatePath } from "@/lib/privateRoutes";
 
 describe("Quick navigation routes", () => {
   it("has the 9 required destinations", () => {
-    expect(QUICK_ITEMS.map((i) => i.key)).toEqual(["dashboard", "feed", "radar", "pulse", "analyzer", "plans", "journal", "performance", "investor"]);
+    expect(QUICK_ITEMS.map((i) => i.key)).toEqual(["dashboard", "feed", "radar", "pulse", "analyzer", "plans", "risk", "journal", "performance", "investor"]);
   });
   it("every destination is a real page", () => {
     for (const i of QUICK_ITEMS) expect(existsSync(`app${i.href.split("#")[0]}/page.tsx`), i.href).toBe(true);
@@ -20,10 +20,10 @@ describe("Quick navigation routes", () => {
 describe("Quick navigation permissions", () => {
   it("signed-out visitors are never shown private destinations", () => {
     const out = visibleItems(false);
-    expect(out.map((i) => i.key)).toEqual(["feed", "radar", "pulse", "analyzer", "plans"]);
+    expect(out.map((i) => i.key)).toEqual(["feed", "radar", "pulse", "analyzer", "plans", "risk"]);
     for (const i of out) expect(isPrivatePath(i.href.split("#")[0])).toBe(false);
   });
-  it("signed-in users see all 9", () => expect(visibleItems(true)).toHaveLength(9));
+  it("signed-in users see all 10", () => expect(visibleItems(true)).toHaveLength(10));
   it("the server-side gate is unchanged (private prefixes still enforced in proxy.ts)", () => {
     expect(isPrivatePath("/journal")).toBe(true); expect(isPrivatePath("/investor")).toBe(true);
     expect(readFileSync("proxy.ts", "utf8")).toMatch(/isPrivatePath/);

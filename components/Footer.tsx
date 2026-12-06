@@ -21,7 +21,7 @@ export default function Footer() {
     { href: "/analyzer", label: t("nav.analyzer") },
     { href: "/trade-feed", label: t("nav.tradeFeed") },
     { href: "/trade-plan", label: t("nav.tradePlan") },
-    { href: "/risk", label: t("nav.risk") },
+    { href: "/risk", label: t("nav.riskCalculator") },
     { href: "/journal", label: t("nav.journal") },
     { href: "/investor", label: t("investor.footerLink") },
     { href: "/academy", label: t("nav.academy") },

@@ -3,7 +3,7 @@
 // destinations are additionally hidden here from signed-out visitors so they are never advertised to them.
 import { isPrivatePath } from "@/lib/privateRoutes";
 
-export type QuickItem = { key: string; href: string; labelKey: string; icon: "dashboard" | "feed" | "radar" | "pulse" | "analyzer" | "plan" | "journal" | "performance" | "investor" };
+export type QuickItem = { key: string; href: string; labelKey: string; icon: "dashboard" | "feed" | "radar" | "pulse" | "analyzer" | "plan" | "journal" | "performance" | "investor" | "risk" };
 
 export const QUICK_ITEMS: readonly QuickItem[] = [
   { key: "dashboard", href: "/journal", labelKey: "nav.dashboard", icon: "dashboard" },
@@ -12,6 +12,7 @@ export const QUICK_ITEMS: readonly QuickItem[] = [
   { key: "pulse", href: "/market-intelligence", labelKey: "nav.marketIntel", icon: "pulse" },
   { key: "analyzer", href: "/analyzer", labelKey: "nav.analyzer", icon: "analyzer" },
   { key: "plans", href: "/trade-plan", labelKey: "nav.tradePlan", icon: "plan" },
+  { key: "risk", href: "/risk", labelKey: "nav.riskCalculator", icon: "risk" },
   // The Journal is the trade list on the Dashboard page: same route, anchored to it.
   { key: "journal", href: "/journal#trade-journal", labelKey: "nav.journal", icon: "journal" },
   { key: "performance", href: "/performance", labelKey: "nav.performance", icon: "performance" },
