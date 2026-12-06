@@ -37,6 +37,7 @@ export const bstocksEn: Dict = {
     high: "24h high",
     low: "24h low",
   },
+  colShort: { volume: "Vol", high: "High", low: "Low" },
   loading: "Loading bStocks…",
   unavailable: "The bStocks list is temporarily unavailable. Please try again later.",
   stale: "Binance could not be reached just now. Showing the last known bStocks list.",

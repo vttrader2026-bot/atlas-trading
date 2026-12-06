@@ -87,6 +87,45 @@ const dirOptions = (key: BStockSortKey): { value: BStockSortDir; labelKey: strin
     ? [{ value: "asc", labelKey: "bstocks.dir.az" }, { value: "desc", labelKey: "bstocks.dir.za" }]
     : [{ value: "desc", labelKey: "bstocks.dir.highest" }, { value: "asc", labelKey: "bstocks.dir.lowest" }];
 
+/**
+ * BSTOCKS-MOBILE-v1: phone list below 768px, built like the Crypto Radar mobile list (one .panel, divide-y rows, 40px badge, three lines).
+ * Rows are not interactive (chart navigation is a later stage). The badge is local initials: no external image is requested.
+ */
+export function BStocksMobileList({ t, rows, inactive, stale }: { t: (k: string) => string; rows: BStockRow[]; inactive: (r: BStockRow) => boolean; stale: boolean }) {
+  return (
+    <ul className={`mt-4 panel overflow-hidden divide-y divide-line md:hidden ${stale ? "opacity-70" : ""}`} data-bstocks-cards data-stale={stale ? "true" : undefined}>
+      {rows.map((r) => (
+        <li key={r.code} data-bstock-row className="flex items-start gap-3 px-4 py-3.5">
+          <span aria-hidden="true" dir="ltr" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-raised font-data text-xs font-bold text-text-muted">{r.code.slice(0, 3)}</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-data" dir="ltr">
+                <span className="text-base font-semibold">{r.code}</span>
+                {r.underlying && <span className="break-all text-sm text-text-muted">{r.underlying}</span>}
+              </span>
+              <span className="shrink-0 font-data text-base font-medium" dir="ltr">{price(r.price)}</span>
+            </div>
+            <div className="mt-1.5 flex items-start justify-between gap-2">
+              <span className="min-w-0 break-words text-sm text-text-muted line-clamp-2" dir="auto">{r.name ?? "—"}</span>
+              <span className="shrink-0"><ChangePill value={r.change} /></span>
+            </div>
+            {r.price === null && <p data-no-price className="mt-1 text-xs text-text-muted">{t("bstocks.noPrice")}</p>}
+            {inactive(r) && <p data-inactive className="mt-1 text-xs text-text-muted" dir="auto">{t("bstocks.status.inactive")}</p>}
+            <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-muted">
+              {([["volume", vol(r.volume)], ["high", price(r.high)], ["low", price(r.low)]] as const).map(([k, v]) => (
+                <div key={k} className="flex gap-1">
+                  <dt>{t(`bstocks.colShort.${k}`)}</dt>
+                  <dd className="font-data" dir="ltr">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function BStocksRadar() {
   const { t } = useLanguage();
   const tickers = useLiveTickers();
@@ -176,7 +215,7 @@ export default function BStocksRadar() {
             <div className="panel mt-4 py-12 text-center text-base text-text-muted">{searching ? t("bstocks.searchEmpty") : t("bstocks.empty")}</div>
           ) : (
             <>
-              <div className={`panel mt-4 hidden overflow-x-auto sm:block ${feedStale ? "opacity-70" : ""}`} data-bstocks-table data-stale={feedStale ? "true" : undefined}>
+              <div className={`panel mt-4 hidden overflow-x-auto md:block ${feedStale ? "opacity-70" : ""}`} data-bstocks-table data-stale={feedStale ? "true" : undefined}>
                 <table className="w-full min-w-[720px]">
                   <thead className="bg-surface-raised/40">
                     <tr>
@@ -207,28 +246,7 @@ export default function BStocksRadar() {
                   </tbody>
                 </table>
               </div>
-              <ul className={`mt-4 grid gap-3 sm:hidden ${feedStale ? "opacity-70" : ""}`} data-bstocks-cards data-stale={feedStale ? "true" : undefined}>
-                {shown.map((r) => (
-                  <li key={r.code} className="panel p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-data text-base font-semibold" dir="ltr">{r.code}</p>
-                        <p className="truncate text-sm text-text-muted">{r.name ?? "—"}</p>
-                        {inactive(r) && <p data-inactive className="text-xs text-text-muted">{t("bstocks.status.inactive")}</p>}
-                      </div>
-                      <div className="text-end">
-                        <p className="font-data text-base font-medium" dir="ltr">{price(r.price)}</p>
-                        <ChangePill value={r.change} />
-                      </div>
-                    </div>
-                    <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                      {([["col.volume", vol(r.volume)], ["col.high", price(r.high)], ["col.low", price(r.low)]] as const).map(([k, v]) => (
-                        <div key={k}><dt className="text-text-muted">{t(`bstocks.${k}`)}</dt><dd className="font-data" dir="ltr">{v}</dd></div>
-                      ))}
-                    </dl>
-                  </li>
-                ))}
-              </ul>
+              <BStocksMobileList t={t} rows={shown} inactive={inactive} stale={feedStale} />
             </>
           )}
         </>

@@ -37,6 +37,7 @@ export const bstocksAr: Dict = {
     high: "أعلى 24 ساعة",
     low: "أدنى 24 ساعة",
   },
+  colShort: { volume: "الحجم", high: "الأعلى", low: "الأدنى" },
   loading: "جارٍ تحميل bStocks…",
   unavailable: "قائمة bStocks غير متاحة مؤقتًا. حاول مرة أخرى لاحقًا.",
   stale: "تعذّر الوصول إلى Binance الآن. نعرض آخر قائمة معروفة لـ bStocks.",
