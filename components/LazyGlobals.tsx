@@ -10,6 +10,7 @@ const WelcomePopup = dynamic(() => import("@/components/WelcomePopup"), { ssr: f
 const EmailRecoveryNotice = dynamic(() => import("@/components/EmailRecoveryNotice"), { ssr: false });
 const AnnouncementPopup = dynamic(() => import("@/components/AnnouncementPopup"), { ssr: false });
 const ProfileSync = dynamic(() => import("@/components/ProfileSync"), { ssr: false }); // ATLAS-GUIDE-v1: renders nothing
+const AtlasGuide = dynamic(() => import("@/components/AtlasGuide"), { ssr: false }); // ATLAS-GUIDE-PKG2-v1
 
 export default function LazyGlobals() {
   const [ready, setReady] = useState(false);
@@ -30,6 +31,7 @@ export default function LazyGlobals() {
       <WelcomePopup />
       <EmailRecoveryNotice />
       <AnnouncementPopup />
+      <AtlasGuide />
     </>
   );
 }
