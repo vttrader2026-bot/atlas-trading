@@ -38,6 +38,7 @@ export const bstocksFr: Dict = {
     low: "Plus bas 24 h",
   },
   colShort: { volume: "Vol.", high: "Haut", low: "Bas" },
+  chart: { open: "Ouvrir le graphique {symbol}", unavailable: "Graphique indisponible pour cette paire" },
   loading: "Chargement des bStocks…",
   unavailable: "La liste des bStocks est momentanément indisponible. Réessayez plus tard.",
   stale: "Binance est injoignable pour le moment. Affichage de la dernière liste connue des bStocks.",

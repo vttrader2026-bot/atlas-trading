@@ -54,7 +54,7 @@ describe("mobile list structure (same pattern as Crypto Radar)", () => {
     expect(h).toMatch(/shrink-0 font-data text-base font-medium/);
   });
   it("is not interactive and creates no horizontal scrolling", () => {
-    expect(h).not.toMatch(/<button|<a |onclick|role="button"|tabindex/i);
+    expect(h).not.toMatch(/<button|<a |onclick|role="button"|tabindex/i); // no chartable prop: nothing is a link
     expect(listSrc).not.toMatch(/overflow-x|min-w-\[|[^-]w-\[|whitespace-nowrap/);
   });
 });
@@ -94,7 +94,8 @@ describe("languages and RTL", () => {
     expect(String(lookup(bstocksFr, "colShort.high")).length).toBeLessThan(String(lookup(bstocksFr, "col.high")).length);
   });
   it("uses logical spacing only, and keeps codes, tickers, prices and volumes left-to-right", () => {
-    expect(listSrc).not.toMatch(/\b(?:ml|mr|pl|pr|left|right)-|text-left|text-right|rtl:|ltr:/);
+    expect(listSrc).not.toMatch(/\b(?:ml|mr|pl|pr|left|right)-|text-left|text-right|ltr:/);
+    expect((listSrc.match(/rtl:[\w-]+/g) ?? []).every((x) => x === "rtl:rotate-180")).toBe(true); // only the arrow flips
     const h = render("ar");
     expect((h.match(/dir="ltr"/g) ?? []).length).toBeGreaterThanOrEqual(ROWS.length * 5);
     expect(h).toContain('dir="auto"'); // company names follow their own script
@@ -104,14 +105,17 @@ describe("languages and RTL", () => {
 describe("desktop table and the rest of the page are unchanged", () => {
   it("keeps the seven-column table markup byte-for-byte; only the breakpoint that shows it is md", () => {
     const table = radar.slice(radar.indexOf("<table"), radar.indexOf("</table>") + 8);
-    expect(createHash("sha256").update(table).digest("hex")).toBe("1ecff0513bb9f5fea16fedfafb6ced7f329126bdf8b1c838c310fd01fd75ed90");
+    // Stage 2 changed only the Token cell (it became a chart link): everything else in the table is pinned.
+    const rest = table.replace(/<td className="mkt-td font-data font-semibold" dir="ltr">[\s\S]*?<\/td>/, "<TOKEN/>");
+    expect(rest).toContain("<TOKEN/>");
+    expect(createHash("sha256").update(rest).digest("hex")).toBe("a924e097369b9aca8633d2573df9129b7647118054513b6700cef9a2b7e4de42");
     expect((table.match(/<th /g) ?? []).length).toBe(7);
     expect(radar).toMatch(/panel mt-4 hidden overflow-x-auto md:block/);
     expect(radar).toContain("data-bstocks-table");
     expect(radar).not.toMatch(/sm:hidden|sm:block/);
   });
   it("feeds table and phone list from the same searched and sorted rows", () => {
-    expect(radar).toContain("<BStocksMobileList t={t} rows={shown} inactive={inactive} stale={feedStale} />");
+    expect(radar).toContain("<BStocksMobileList t={t} rows={shown} inactive={inactive} stale={feedStale} chartable={(r) => bstockChartable(r.symbol, spot)} />");
     expect(radar).toContain("sortBStocks(searchBStocks(rows, query), sortKey, sortDir)");
     const tickers = { NVDABUSDT: { symbol: "NVDABUSDT", lastPrice: "130", priceChangePercent: "1", highPrice: "131", lowPrice: "129", quoteVolume: "10" } };
     const rows = buildBStockRows([{ code: "NVDAB", name: "NVIDIA", underlying: "NVDA" }, { code: "TSLAB", name: "Tesla", underlying: "TSLA" }] as never, tickers as never);

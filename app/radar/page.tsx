@@ -15,6 +15,7 @@ import ActiveSignalBadge from "@/components/tradefeed/ActiveSignalBadge";
 import { useActiveSignals } from "@/lib/useActiveSignals";
 import { searchRows } from "@/lib/radarSearch";
 import BStocksRadar, { RadarMarketSwitch } from "@/components/radar/BStocksRadar";
+import { readRadarMarket, writeRadarMarket, type RadarMarket } from "@/lib/radarMarketTab";
 import { DEFAULT_SORT, SORT_KEYS, defaultDir, sortRows, type SortDir, type SortKey } from "@/lib/radarSort";
 
 const AnalysisPanel = dynamic(() => import("@/components/charts/AnalysisPanel"), { ssr: false }); // PERF-1: chart code loads only when a chart is opened
@@ -55,6 +56,13 @@ export default function RadarPage() {
   // undefined = still loading, null = unavailable (fall back to built-in rules), Set = live spot list
   const [spot, setSpot] = useState<Set<string> | null | undefined>(undefined);
   const [market, setMarket] = useState<"crypto" | "bstocks">("crypto"); // BSTOCKS-v1: Crypto stays the default
+  // BSTOCKS-STAGE2: coming back from /charts restores the tab that was open (sessionStorage, this browser tab only).
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time read of the remembered tab after mount (SSR cannot see it) */
+    if (readRadarMarket() === "bstocks") setMarket("bstocks");
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
+  const changeMarket = (m: RadarMarket) => { setMarket(m); writeRadarMarket(m); };
   const [tab, setTab] = useState<RadarTab>("all");
   const [vsBtc, setVsBtc] = useState<VsBtcFilter>(null);
   const [nearLow, setNearLow] = useState(false);
@@ -126,7 +134,7 @@ export default function RadarPage() {
     return (
       <main className="max-w-6xl mx-auto px-6 py-12 sm:py-14">
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("radar.title")}</h1>
-        <RadarMarketSwitch market={market} onChange={setMarket} />
+        <RadarMarketSwitch market={market} onChange={changeMarket} />
         <BStocksRadar />
       </main>
     );
@@ -138,7 +146,7 @@ export default function RadarPage() {
       <p className="text-text-muted text-base mt-2 max-w-2xl leading-relaxed">
         {t("radar.subtitle")}
       </p>
-      <RadarMarketSwitch market={market} onChange={setMarket} />
+      <RadarMarketSwitch market={market} onChange={changeMarket} />
 
       {!error && !rows && <p className="mt-8 text-base text-text-muted">{t("radar.loading")}</p>}
       {error && <p className="mt-6 text-base text-bear">{t("radar.error")}</p>}

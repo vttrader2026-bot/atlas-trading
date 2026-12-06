@@ -38,6 +38,7 @@ export const bstocksAr: Dict = {
     low: "أدنى 24 ساعة",
   },
   colShort: { volume: "الحجم", high: "الأعلى", low: "الأدنى" },
+  chart: { open: "فتح مخطط {symbol}", unavailable: "المخطط غير متاح لهذا الزوج" },
   loading: "جارٍ تحميل bStocks…",
   unavailable: "قائمة bStocks غير متاحة مؤقتًا. حاول مرة أخرى لاحقًا.",
   stale: "تعذّر الوصول إلى Binance الآن. نعرض آخر قائمة معروفة لـ bStocks.",

@@ -2,11 +2,14 @@
 
 // BSTOCKS-v1: Radar "bStocks" tab. Market data only: no watchlist, no buy/sell, no trade workflow. The official token list comes from
 // /api/bstocks (Binance's tokenized-assets list, loaded on the server); live numbers come from the existing live ticker feed.
+import Link from "next/link";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { formatCompact, formatPrice } from "@/lib/binance";
 import { useLiveStatus, useLiveTickers, useTickerMeta } from "@/lib/useLiveTickers";
 import { useLanguage } from "@/lib/i18n";
 import { ChangePill } from "@/components/market/MarketBits";
+import { getSpotTradingSymbols } from "@/lib/binance";
+import { bstockChartHref, bstockChartable } from "@/lib/bstocksChart";
 import {
   BSTOCK_DEFAULT_SORT, BSTOCK_SORT_KEYS, bstockDefaultDir, buildBStockRows, searchBStocks, sortBStocks,
   type BStockAsset, type BStockRow, type BStockSortDir, type BStockSortKey,
@@ -91,39 +94,67 @@ const dirOptions = (key: BStockSortKey): { value: BStockSortDir; labelKey: strin
  * BSTOCKS-MOBILE-v1: phone list below 768px, built like the Crypto Radar mobile list (one .panel, divide-y rows, 40px badge, three lines).
  * Rows are not interactive (chart navigation is a later stage). The badge is local initials: no external image is requested.
  */
-export function BStocksMobileList({ t, rows, inactive, stale }: { t: (k: string) => string; rows: BStockRow[]; inactive: (r: BStockRow) => boolean; stale: boolean }) {
+export function BStocksMobileList({ t, rows, inactive, stale, chartable = () => false }: { t: (k: string) => string; rows: BStockRow[]; inactive: (r: BStockRow) => boolean; stale: boolean; chartable?: (r: BStockRow) => boolean }) {
   return (
     <ul className={`mt-4 panel overflow-hidden divide-y divide-line md:hidden ${stale ? "opacity-70" : ""}`} data-bstocks-cards data-stale={stale ? "true" : undefined}>
-      {rows.map((r) => (
-        <li key={r.code} data-bstock-row className="flex items-start gap-3 px-4 py-3.5">
-          <span aria-hidden="true" dir="ltr" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-raised font-data text-xs font-bold text-text-muted">{r.code.slice(0, 3)}</span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-data" dir="ltr">
-                <span className="text-base font-semibold">{r.code}</span>
-                {r.underlying && <span className="break-all text-sm text-text-muted">{r.underlying}</span>}
-              </span>
-              <span className="shrink-0 font-data text-base font-medium" dir="ltr">{price(r.price)}</span>
+      {rows.map((r) => {
+        const href = chartable(r) ? bstockChartHref(r.symbol) : null;
+        const body = (
+          <>
+            <span aria-hidden="true" dir="ltr" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-raised font-data text-xs font-bold text-text-muted">{r.code.slice(0, 3)}</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-data" dir="ltr">
+                  <span className="text-base font-semibold">{r.code}</span>
+                  {r.underlying && <span className="break-all text-sm text-text-muted">{r.underlying}</span>}
+                </span>
+                <span className="shrink-0 font-data text-base font-medium" dir="ltr">{price(r.price)}</span>
+              </div>
+              <div className="mt-1.5 flex items-start justify-between gap-2">
+                <span className="min-w-0 break-words text-sm text-text-muted line-clamp-2" dir="auto">{r.name ?? "—"}</span>
+                <span className="shrink-0"><ChangePill value={r.change} /></span>
+              </div>
+              {r.price === null && <p data-no-price className="mt-1 text-xs text-text-muted">{t("bstocks.noPrice")}</p>}
+              {inactive(r) && <p data-inactive className="mt-1 text-xs text-text-muted" dir="auto">{t("bstocks.status.inactive")}</p>}
+              <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-muted">
+                {([["volume", vol(r.volume)], ["high", price(r.high)], ["low", price(r.low)]] as const).map(([k, v]) => (
+                  <div key={k} className="flex gap-1">
+                    <dt>{t(`bstocks.colShort.${k}`)}</dt>
+                    <dd className="font-data" dir="ltr">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {href === null && <p data-chart-unavailable className="mt-1 text-xs text-text-muted" dir="auto">{t("bstocks.chart.unavailable")}</p>}
             </div>
-            <div className="mt-1.5 flex items-start justify-between gap-2">
-              <span className="min-w-0 break-words text-sm text-text-muted line-clamp-2" dir="auto">{r.name ?? "—"}</span>
-              <span className="shrink-0"><ChangePill value={r.change} /></span>
-            </div>
-            {r.price === null && <p data-no-price className="mt-1 text-xs text-text-muted">{t("bstocks.noPrice")}</p>}
-            {inactive(r) && <p data-inactive className="mt-1 text-xs text-text-muted" dir="auto">{t("bstocks.status.inactive")}</p>}
-            <dl className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-text-muted">
-              {([["volume", vol(r.volume)], ["high", price(r.high)], ["low", price(r.low)]] as const).map(([k, v]) => (
-                <div key={k} className="flex gap-1">
-                  <dt>{t(`bstocks.colShort.${k}`)}</dt>
-                  <dd className="font-data" dir="ltr">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </li>
-      ))}
+          </>
+        );
+        return (
+          <li key={r.code} data-bstock-row>
+            {href ? (
+              <Link href={href} prefetch={false} data-chart-link className="flex items-start gap-3 px-4 py-3.5 transition-colors active:bg-surface-raised/50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gold">
+                {body}
+                <span aria-hidden="true" className="self-center text-text-muted rtl:rotate-180">{"→"}</span>
+                <span className="sr-only">{t("bstocks.chart.open").replace("{symbol}", r.code)}</span>
+              </Link>
+            ) : (
+              <div className="flex items-start gap-3 px-4 py-3.5">{body}<span aria-hidden="true" className="invisible self-center">{"→"}</span></div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
+}
+
+/** Binance Spot USDT symbols that are trading. null = still loading, or the list could not be loaded (links stay enabled, the chart page validates). */
+function useSpotSymbols(): Set<string> | null {
+  const [spot, setSpot] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    let alive = true;
+    getSpotTradingSymbols().then((s) => { if (alive) setSpot(s); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  return spot;
 }
 
 export default function BStocksRadar() {
@@ -131,6 +162,7 @@ export default function BStocksRadar() {
   const tickers = useLiveTickers();
   const live = useLiveStatus();
   const meta = useTickerMeta(tickers);
+  const spot = useSpotSymbols();
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<BStockSortKey>(BSTOCK_DEFAULT_SORT.key);
@@ -231,7 +263,15 @@ export default function BStocksRadar() {
                   <tbody>
                     {shown.map((r) => (
                       <tr key={r.code} className="mkt-row border-t border-line">
-                        <td className="mkt-td font-data font-semibold" dir="ltr">{r.code}</td>
+                        <td className="mkt-td font-data font-semibold" dir="ltr">
+                          {bstockChartable(r.symbol, spot) ? (
+                            <Link href={bstockChartHref(r.symbol) ?? "/charts"} prefetch={false} data-chart-link aria-label={t("bstocks.chart.open").replace("{symbol}", r.code)} className="-my-2 inline-flex items-center gap-1.5 py-2 hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+                              {r.code}<span aria-hidden="true" className="text-text-muted">{"→"}</span>
+                            </Link>
+                          ) : (
+                            <span data-chart-unavailable title={t("bstocks.chart.unavailable")}>{r.code}<span className="sr-only">{t("bstocks.chart.unavailable")}</span></span>
+                          )}
+                        </td>
                         <td className="mkt-td">
                           <span className="text-base">{r.name ?? "—"}</span>
                           {r.underlying && <span className="ms-2 inline-block"><span className="font-data text-xs text-text-muted" dir="ltr">{r.underlying}</span></span>}
@@ -246,7 +286,7 @@ export default function BStocksRadar() {
                   </tbody>
                 </table>
               </div>
-              <BStocksMobileList t={t} rows={shown} inactive={inactive} stale={feedStale} />
+              <BStocksMobileList t={t} rows={shown} inactive={inactive} stale={feedStale} chartable={(r) => bstockChartable(r.symbol, spot)} />
             </>
           )}
         </>

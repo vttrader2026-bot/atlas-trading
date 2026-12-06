@@ -207,8 +207,9 @@ describe("shared stream and consumers", () => {
     expect(hooks).toContain("return subscribe((next) => setTickers({ ...next }));");
     expect(stream).toContain("cache[t.s] = {\n      symbol: t.s,\n      lastPrice: t.c,\n      priceChangePercent: t.P,\n      highPrice: t.h,\n      lowPrice: t.l,\n      quoteVolume: t.q,\n    };");
   });
-  it("is limited to Stage 1: no chart, filter, watchlist, trade-plan, risk or analyzer features, and the crypto exclusion list is untouched", () => {
-    expect(radar).not.toMatch(/\/charts|StarButton|useWatchlist|\/trade-plan|\/risk|\/analyzer|filterBStocks/);
+  it("is limited to Stages 1-2: chart links only (no filter, watchlist, trade-plan, risk or analyzer features, and the crypto exclusion list is untouched", () => {
+    expect(radar).not.toMatch(/StarButton|useWatchlist|\/trade-plan|\/risk|\/analyzer|filterBStocks/);
+    expect(radar.match(/\/charts/g) ?? []).toHaveLength(1); // only the fallback beside bstockChartHref; every real chart URL is built there
     expect(readFileSync("lib/radarUniverse.ts", "utf8")).toContain('"CBRSB", "COINB", "DRAMB", "GLWB"');
     expect(radar).toContain("sortBStocks(searchBStocks(rows, query), sortKey, sortDir)"); // same search and sort as before
   });
