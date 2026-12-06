@@ -207,11 +207,11 @@ describe("shared stream and consumers", () => {
     expect(hooks).toContain("return subscribe((next) => setTickers({ ...next }));");
     expect(stream).toContain("cache[t.s] = {\n      symbol: t.s,\n      lastPrice: t.c,\n      priceChangePercent: t.P,\n      highPrice: t.h,\n      lowPrice: t.l,\n      quoteVolume: t.q,\n    };");
   });
-  it("is limited to Stages 1-2: chart links only (no filter, watchlist, trade-plan, risk or analyzer features, and the crypto exclusion list is untouched", () => {
+  it("is limited to Stages 1-3: chart links, filters and sorting only (no watchlist, trade-plan, risk or analyzer features, and the crypto exclusion list is untouched", () => {
     expect(radar).not.toMatch(/StarButton|useWatchlist|\/trade-plan|\/risk|\/analyzer|filterBStocks/);
     expect(radar.match(/\/charts/g) ?? []).toHaveLength(1); // only the fallback beside bstockChartHref; every real chart URL is built there
     expect(readFileSync("lib/radarUniverse.ts", "utf8")).toContain('"CBRSB", "COINB", "DRAMB", "GLWB"');
-    expect(radar).toContain("sortBStocks(searchBStocks(rows, query), sortKey, sortDir)"); // same search and sort as before
+    expect(radar).toContain("sortBStocks(searchBStocks(applyBStockFilter(rows, filter, inactive, threshold), query), sortKey, sortDir)"); // same search and sort as before
   });
   it("does not change the server loader or the API route", () => {
     const route = readFileSync("app/api/bstocks/route.ts", "utf8");

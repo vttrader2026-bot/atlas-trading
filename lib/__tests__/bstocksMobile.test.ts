@@ -105,10 +105,10 @@ describe("languages and RTL", () => {
 describe("desktop table and the rest of the page are unchanged", () => {
   it("keeps the seven-column table markup byte-for-byte; only the breakpoint that shows it is md", () => {
     const table = radar.slice(radar.indexOf("<table"), radar.indexOf("</table>") + 8);
-    // Stage 2 changed only the Token cell (it became a chart link): everything else in the table is pinned.
-    const rest = table.replace(/<td className="mkt-td font-data font-semibold" dir="ltr">[\s\S]*?<\/td>/, "<TOKEN/>");
+    // Stage 2 made the Token cell a chart link and Stage 3 made the headers sort buttons: everything else in the table is pinned.
+    const rest = table.replace(/<thead[\s\S]*?<\/thead>/, "<THEAD/>").replace(/<td className="mkt-td font-data font-semibold" dir="ltr">[\s\S]*?<\/td>/, "<TOKEN/>");
     expect(rest).toContain("<TOKEN/>");
-    expect(createHash("sha256").update(rest).digest("hex")).toBe("a924e097369b9aca8633d2573df9129b7647118054513b6700cef9a2b7e4de42");
+    expect(createHash("sha256").update(rest).digest("hex")).toBe("06a5bf45135f8d6e3b8de44ac84d81ff987713fa1e07a8eda29def19aa19290e");
     expect((table.match(/<th /g) ?? []).length).toBe(7);
     expect(radar).toMatch(/panel mt-4 hidden overflow-x-auto md:block/);
     expect(radar).toContain("data-bstocks-table");
@@ -116,7 +116,7 @@ describe("desktop table and the rest of the page are unchanged", () => {
   });
   it("feeds table and phone list from the same searched and sorted rows", () => {
     expect(radar).toContain("<BStocksMobileList t={t} rows={shown} inactive={inactive} stale={feedStale} chartable={(r) => bstockChartable(r.symbol, spot)} />");
-    expect(radar).toContain("sortBStocks(searchBStocks(rows, query), sortKey, sortDir)");
+    expect(radar).toContain("sortBStocks(searchBStocks(applyBStockFilter(rows, filter, inactive, threshold), query), sortKey, sortDir)");
     const tickers = { NVDABUSDT: { symbol: "NVDABUSDT", lastPrice: "130", priceChangePercent: "1", highPrice: "131", lowPrice: "129", quoteVolume: "10" } };
     const rows = buildBStockRows([{ code: "NVDAB", name: "NVIDIA", underlying: "NVDA" }, { code: "TSLAB", name: "Tesla", underlying: "TSLA" }] as never, tickers as never);
     const found = sortBStocks(searchBStocks(rows, "nvda"), "price", "desc");

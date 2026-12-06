@@ -10,8 +10,10 @@ import { useLanguage } from "@/lib/i18n";
 import { ChangePill } from "@/components/market/MarketBits";
 import { getSpotTradingSymbols } from "@/lib/binance";
 import { bstockChartHref, bstockChartable } from "@/lib/bstocksChart";
+import { BSTOCK_FILTERS, applyBStockFilter, bstockAriaSort, bstockFilterCounts, highVolumeThreshold, nextBStockSort } from "@/lib/bstocksFilter";
+import { BSTOCKS_VIEW_DEFAULT, isDefaultBStocksView, readBStocksView, writeBStocksView, type BStocksView } from "@/lib/radarMarketTab";
 import {
-  BSTOCK_DEFAULT_SORT, BSTOCK_SORT_KEYS, bstockDefaultDir, buildBStockRows, searchBStocks, sortBStocks,
+  BSTOCK_SORT_KEYS, bstockDefaultDir, buildBStockRows, searchBStocks, sortBStocks,
   type BStockAsset, type BStockRow, type BStockSortDir, type BStockSortKey,
 } from "@/lib/bstocks";
 
@@ -164,9 +166,20 @@ export default function BStocksRadar() {
   const meta = useTickerMeta(tickers);
   const spot = useSpotSymbols();
   const [load, setLoad] = useState<Load>({ state: "loading" });
-  const [query, setQuery] = useState("");
-  const [sortKey, setSortKey] = useState<BStockSortKey>(BSTOCK_DEFAULT_SORT.key);
-  const [sortDir, setSortDir] = useState<BStockSortDir>(BSTOCK_DEFAULT_SORT.dir);
+  // Filter, search and sort live in one object so they can be remembered (sessionStorage) and reset together.
+  const [view, setView] = useState<BStocksView>(BSTOCKS_VIEW_DEFAULT);
+  const { filter, query, sortKey, sortDir } = view;
+  const update = (patch: Partial<BStocksView>) => { const next = { ...view, ...patch }; setView(next); writeBStocksView(next); };
+  const setQuery = (q: string) => update({ query: q });
+  const setSortDir = (d: BStockSortDir) => update({ sortDir: d });
+  const reset = () => update(BSTOCKS_VIEW_DEFAULT);
+  // BSTOCKS-STAGE3: restore the remembered view after mount (the server render cannot see it). Writes only happen in the handlers above.
+  useEffect(() => {
+    const saved = readBStocksView();
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time read of the remembered view after mount */
+    if (saved) setView(saved);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []);
 
   useEffect(() => {
     let off = false;
@@ -185,10 +198,25 @@ export default function BStocksRadar() {
   }, []);
 
   const rows = useMemo<BStockRow[]>(() => (load.state === "ready" ? buildBStockRows(load.assets, tickers) : []), [load, tickers]);
-  const shown = useMemo(() => sortBStocks(searchBStocks(rows, query), sortKey, sortDir), [rows, query, sortKey, sortDir]);
-  const searching = query.trim().length > 0;
-  const noPrice = rows.filter((r) => r.price === null).length;
   const inactive = (r: BStockRow) => inactiveReason(r.volume, meta[r.symbol]?.trades, r.price !== null) !== null;
+  // rows -> filter -> search -> sort. The high-volume line comes from the FULL list, so searching never moves it.
+  const threshold = useMemo(() => highVolumeThreshold(rows), [rows]);
+  const shown = useMemo(
+    () => sortBStocks(searchBStocks(applyBStockFilter(rows, filter, inactive, threshold), query), sortKey, sortDir),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `inactive` is rebuilt every render from `meta`
+    [rows, filter, threshold, query, sortKey, sortDir, meta],
+  );
+  const counts = useMemo(
+    () => bstockFilterCounts(searchBStocks(rows, query), inactive, threshold),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `inactive` is rebuilt every render from `meta`
+    [rows, query, threshold, meta],
+  );
+  const searching = query.trim().length > 0;
+  const filtering = filter !== "all";
+  const canReset = !isDefaultBStocksView(view);
+  const noPrice = rows.filter((r) => r.price === null).length;
+  const sortBy = (k: BStockSortKey) => update(nextBStockSort(sortKey, sortDir, k));
+  const ariaSort = (k: BStockSortKey) => bstockAriaSort(k, sortKey, sortDir);
   const inactiveCount = rows.filter(inactive).length;
   const clock = live.now > 0 ? live.now : null; // nothing time-based is shown until the first tick
   const online = typeof navigator === "undefined" ? true : navigator.onLine !== false;
@@ -229,35 +257,67 @@ export default function BStocksRadar() {
             <label className="sr-only" htmlFor="bstocks-sort">{t("bstocks.sortBy")}</label>
             <select
               id="bstocks-sort" value={sortKey}
-              onChange={(e) => { const k = e.target.value as BStockSortKey; setSortKey(k); setSortDir(bstockDefaultDir(k)); }}
-              className="input min-w-0 flex-1 !w-auto !py-2 !px-3 text-sm max-sm:min-h-11 sm:flex-none"
+              onChange={(e) => { const k = e.target.value as BStockSortKey; update({ sortKey: k, sortDir: bstockDefaultDir(k) }); }}
+              className="input min-w-0 flex-1 !w-auto !py-2 !px-3 text-sm max-sm:min-h-11 sm:flex-none md:hidden"
             >
               {BSTOCK_SORT_KEYS.map((k) => <option key={k} value={k}>{t(`bstocks.sort.${k}`)}</option>)}
             </select>
             <label className="sr-only" htmlFor="bstocks-sort-dir">{t("bstocks.sortDirection")}</label>
-            <select id="bstocks-sort-dir" value={sortDir} onChange={(e) => setSortDir(e.target.value as BStockSortDir)} className="input min-w-0 flex-1 !w-auto !py-2 !px-3 text-sm max-sm:min-h-11 sm:flex-none">
+            <select id="bstocks-sort-dir" value={sortDir} onChange={(e) => setSortDir(e.target.value as BStockSortDir)} className="input min-w-0 flex-1 !w-auto !py-2 !px-3 text-sm max-sm:min-h-11 sm:flex-none md:hidden">
               {dirOptions(sortKey).map((o) => <option key={o.value} value={o.value}>{t(o.labelKey)}</option>)}
             </select>
           </div>
-          <p className="mt-3 text-xs text-text-muted">
-            {(noPrice > 0 ? t("bstocks.countNoPrice") : t("bstocks.count")).replace("{n}", String(rows.length)).replace("{m}", String(noPrice))} · {t("bstocks.source")}
+          <div role="group" aria-label={t("bstocks.filter.label")} data-bstocks-filters className="mt-3 flex flex-wrap items-center gap-2">
+            {BSTOCK_FILTERS.map((f) => (
+              <button
+                key={f} type="button" onClick={() => update({ filter: f })} aria-pressed={filter === f} data-filter={f}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors md:min-h-9 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${filter === f ? "border-gold bg-gold/15 text-gold" : "border-line text-text-muted hover:text-text"}`}
+              >
+                {t(`bstocks.filter.${f}`)}
+                <span className="font-data text-xs font-normal opacity-80" dir="ltr">{counts[f]}</span>
+              </button>
+            ))}
+            {canReset && (
+              <button type="button" onClick={reset} data-bstocks-reset className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-gold underline-offset-2 hover:underline md:min-h-9 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">{t("bstocks.reset")}</button>
+            )}
+          </div>
+          {filter === "volume" && <p data-filter-hint className="mt-2 text-xs text-text-muted">{t("bstocks.filter.hintVolume")}</p>}
+          <p className="mt-3 text-xs text-text-muted" data-bstocks-count>
+            {(filtering || searching ? t("bstocks.countFiltered").replace("{n}", String(shown.length)).replace("{total}", String(rows.length)) : (noPrice > 0 ? t("bstocks.countNoPrice") : t("bstocks.count")).replace("{n}", String(rows.length)).replace("{m}", String(noPrice)))} · {t("bstocks.source")}
           </p>
 
           {shown.length === 0 ? (
-            <div className="panel mt-4 py-12 text-center text-base text-text-muted">{searching ? t("bstocks.searchEmpty") : t("bstocks.empty")}</div>
+            <div className="panel mt-4 py-12 text-center text-base text-text-muted" data-bstocks-empty>
+              {filtering ? t("bstocks.filterEmpty") : searching ? t("bstocks.searchEmpty") : t("bstocks.empty")}
+              {canReset && <div className="mt-3"><button type="button" onClick={reset} className="min-h-11 px-3 text-sm font-semibold text-gold hover:underline">{t("bstocks.reset")}</button></div>}
+            </div>
           ) : (
             <>
               <div className={`panel mt-4 hidden overflow-x-auto md:block ${feedStale ? "opacity-70" : ""}`} data-bstocks-table data-stale={feedStale ? "true" : undefined}>
                 <table className="w-full min-w-[720px]">
                   <thead className="bg-surface-raised/40">
                     <tr>
-                      <th className="mkt-th text-start">{t("bstocks.col.token")}</th>
-                      <th className="mkt-th !whitespace-normal text-start">{t("bstocks.col.company")}</th>
-                      <th className="mkt-th text-end">{t("bstocks.col.price")}</th>
-                      <th className="mkt-th text-end">{t("bstocks.col.change")}</th>
-                      <th className="mkt-th text-end">{t("bstocks.col.volume")}</th>
-                      <th className="mkt-th text-end">{t("bstocks.col.high")}</th>
-                      <th className="mkt-th text-end">{t("bstocks.col.low")}</th>
+                      <th className="mkt-th text-start" aria-sort={ariaSort("symbol")}>
+                        <button type="button" onClick={() => sortBy("symbol")} data-sort="symbol" className={`relative inline-flex w-full items-center gap-1 justify-start uppercase hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${sortKey === "symbol" ? "text-text" : ""}`}>{t("bstocks.col.token")}<span aria-hidden="true" className="pointer-events-none absolute start-full top-1/2 ms-0.5 -translate-y-1/2 text-[10px]">{sortKey === "symbol" ? (sortDir === "asc" ? "▲" : "▼") : ""}</span></button>
+                      </th>
+                      <th className="mkt-th !whitespace-normal text-start" aria-sort={ariaSort("name")}>
+                        <button type="button" onClick={() => sortBy("name")} data-sort="name" className={`relative inline-flex w-full items-center gap-1 justify-start uppercase hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${sortKey === "name" ? "text-text" : ""}`}>{t("bstocks.col.company")}<span aria-hidden="true" className="pointer-events-none absolute start-full top-1/2 ms-0.5 -translate-y-1/2 text-[10px]">{sortKey === "name" ? (sortDir === "asc" ? "▲" : "▼") : ""}</span></button>
+                      </th>
+                      <th className="mkt-th text-end" aria-sort={ariaSort("price")}>
+                        <button type="button" onClick={() => sortBy("price")} data-sort="price" className={`relative inline-flex w-full items-center gap-1 justify-end uppercase hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${sortKey === "price" ? "text-text" : ""}`}>{t("bstocks.col.price")}<span aria-hidden="true" className="pointer-events-none absolute start-full top-1/2 ms-0.5 -translate-y-1/2 text-[10px]">{sortKey === "price" ? (sortDir === "asc" ? "▲" : "▼") : ""}</span></button>
+                      </th>
+                      <th className="mkt-th text-end" aria-sort={ariaSort("change")}>
+                        <button type="button" onClick={() => sortBy("change")} data-sort="change" className={`relative inline-flex w-full items-center gap-1 justify-end uppercase hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${sortKey === "change" ? "text-text" : ""}`}>{t("bstocks.col.change")}<span aria-hidden="true" className="pointer-events-none absolute start-full top-1/2 ms-0.5 -translate-y-1/2 text-[10px]">{sortKey === "change" ? (sortDir === "asc" ? "▲" : "▼") : ""}</span></button>
+                      </th>
+                      <th className="mkt-th text-end" aria-sort={ariaSort("volume")}>
+                        <button type="button" onClick={() => sortBy("volume")} data-sort="volume" className={`relative inline-flex w-full items-center gap-1 justify-end uppercase hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${sortKey === "volume" ? "text-text" : ""}`}>{t("bstocks.col.volume")}<span aria-hidden="true" className="pointer-events-none absolute start-full top-1/2 ms-0.5 -translate-y-1/2 text-[10px]">{sortKey === "volume" ? (sortDir === "asc" ? "▲" : "▼") : ""}</span></button>
+                      </th>
+                      <th className="mkt-th text-end" aria-sort={ariaSort("high")}>
+                        <button type="button" onClick={() => sortBy("high")} data-sort="high" className={`relative inline-flex w-full items-center gap-1 justify-end uppercase hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${sortKey === "high" ? "text-text" : ""}`}>{t("bstocks.col.high")}<span aria-hidden="true" className="pointer-events-none absolute start-full top-1/2 ms-0.5 -translate-y-1/2 text-[10px]">{sortKey === "high" ? (sortDir === "asc" ? "▲" : "▼") : ""}</span></button>
+                      </th>
+                      <th className="mkt-th text-end" aria-sort={ariaSort("low")}>
+                        <button type="button" onClick={() => sortBy("low")} data-sort="low" className={`relative inline-flex w-full items-center gap-1 justify-end uppercase hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${sortKey === "low" ? "text-text" : ""}`}>{t("bstocks.col.low")}<span aria-hidden="true" className="pointer-events-none absolute start-full top-1/2 ms-0.5 -translate-y-1/2 text-[10px]">{sortKey === "low" ? (sortDir === "asc" ? "▲" : "▼") : ""}</span></button>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -265,8 +325,8 @@ export default function BStocksRadar() {
                       <tr key={r.code} className="mkt-row border-t border-line">
                         <td className="mkt-td font-data font-semibold" dir="ltr">
                           {bstockChartable(r.symbol, spot) ? (
-                            <Link href={bstockChartHref(r.symbol) ?? "/charts"} prefetch={false} data-chart-link aria-label={t("bstocks.chart.open").replace("{symbol}", r.code)} className="-my-2 inline-flex items-center gap-1.5 py-2 hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
-                              {r.code}<span aria-hidden="true" className="text-text-muted">{"→"}</span>
+                            <Link href={bstockChartHref(r.symbol) ?? "/charts"} prefetch={false} data-chart-link aria-label={t("bstocks.chart.open").replace("{symbol}", r.code)} className="relative -my-2 inline-flex items-center py-2 hover:text-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
+                              {r.code}<span aria-hidden="true" className="pointer-events-none absolute start-full top-1/2 ms-1.5 -translate-y-1/2 text-text-muted">{"→"}</span>
                             </Link>
                           ) : (
                             <span data-chart-unavailable title={t("bstocks.chart.unavailable")}>{r.code}<span className="sr-only">{t("bstocks.chart.unavailable")}</span></span>

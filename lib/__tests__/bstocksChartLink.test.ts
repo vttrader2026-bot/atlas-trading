@@ -169,10 +169,10 @@ describe("Radar market tab is remembered", () => {
 });
 
 describe("scope", () => {
-  it("adds no filters, sorting features or tool shortcuts, and leaves chart code, stream and hooks alone", () => {
+  it("adds no tool shortcuts or watchlist/trade/risk links (Stage 4 and later), and leaves chart code, stream and hooks alone", () => {
     expect(radar).not.toMatch(/StarButton|useWatchlist|\/trade-plan|\/risk|\/analyzer|\/journal|filterBStocks/);
     expect(radar.match(/\/charts/g) ?? []).toHaveLength(1);
-    expect(radar).toContain("sortBStocks(searchBStocks(rows, query), sortKey, sortDir)");
+    expect(radar).toContain("sortBStocks(searchBStocks(applyBStockFilter(rows, filter, inactive, threshold), query), sortKey, sortDir)");
     expect((readFileSync("lib/binanceStream.ts", "utf8").match(/new WebSocket\(/g) ?? []).length).toBe(1);
     expect(readFileSync("components/charts/hooks/useChartQuery.ts", "utf8")).toContain("parseChartParams(window.location.search)");
   });
