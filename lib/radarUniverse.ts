@@ -21,7 +21,22 @@ const FIAT_BASES = new Set([
 const BSTOCK_BASES = new Set([
   "CBRSB", "COINB", "DRAMB", "GLWB", "GOOGLB", "NBISB", "QCOMB", "SOXLB", "SPYB", "WDCB",
   "AMDB", "EWYB", "INTCB", "MSTRB", "NVDAB", "TSLAB", "CRCLB",
+  "MUB", "SNDKB", // Micron and SanDisk bStocks: confirmed Binance bStocks that were missing from this list
 ]);
+
+// BSTOCKS-CLASSIFY-v1: the static set above is only the fallback. Binance's OFFICIAL tokenized-assets list (the same one the bStocks tab
+// uses, via /api/bstocks) is registered here when it loads, so a newly listed bStock leaves Crypto without anyone editing this file.
+let officialBStocks: ReadonlySet<string> = new Set();
+
+/** Registers the official bStock codes (e.g. "MUB"). An empty or unusable list is ignored, so a failed load never un-excludes anything. */
+export function setOfficialBStockCodes(codes: Iterable<string>): void {
+  const next = new Set<string>();
+  for (const c of codes) if (typeof c === "string" && c.trim()) next.add(c.trim().toUpperCase());
+  if (next.size > 0) officialBStocks = next;
+}
+
+/** True when this base asset is a bStock: in the static fallback or in the official list. */
+export const isBStockBase = (base: string): boolean => BSTOCK_BASES.has(base) || officialBStocks.has(base);
 
 /** Base asset of an X/USDT pair, or null when it isn't a USDT pair. */
 export function usdtBase(symbol: string): string | null {
@@ -35,7 +50,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function isRadarEligible(t: Ticker24h, now: number = Date.now()): boolean {
   const base = usdtBase(t.symbol);
   if (!base) return false;
-  if (STABLECOIN_BASES.has(base) || FIAT_BASES.has(base) || BSTOCK_BASES.has(base)) return false;
+  if (STABLECOIN_BASES.has(base) || FIAT_BASES.has(base) || isBStockBase(base)) return false;
   // Halted / delisted symbols keep a frozen ticker: no volume, or last trade over a day old.
   const price = Number(t.lastPrice);
   const volume = Number(t.quoteVolume);

@@ -7,6 +7,8 @@ import { getEntitlements } from "@/lib/entitlements";
 import type { PublishedTrade } from "@/lib/tradeFeed";
 import { buildRadarRows, type RadarRow } from "@/lib/radar";
 import { getAllTickers24h, getTicker24h, getSpotTradingSymbols } from "@/lib/binance";
+import { loadBStocks } from "@/lib/bstocksServer";
+import { setOfficialBStockCodes } from "@/lib/radarUniverse";
 import { lessons, type Lesson } from "@/lib/academy-content";
 import { baseSymbol, coinNameFor } from "@/lib/coinName";
 
@@ -410,7 +412,9 @@ export async function notifyRadarAlerts(): Promise<{ sent: number; reason: strin
 
   let rows: RadarRow[];
   try {
-    const [tickers, btc, spot] = await Promise.all([getAllTickers24h(), getTicker24h("BTCUSDT"), getSpotTradingSymbols()]);
+    // BSTOCKS-CLASSIFY-v1: the same official-bStocks exclusion as the Radar page. If the list is unavailable the static fallback applies.
+    const official = loadBStocks().then((r) => { if (r.status === "ok") setOfficialBStockCodes(r.assets.map((a) => a.code)); }).catch(() => {});
+    const [tickers, btc, spot] = await Promise.all([getAllTickers24h(), getTicker24h("BTCUSDT"), getSpotTradingSymbols(), official]);
     const btcChangePct = btc ? parseFloat(btc.priceChangePercent) : 0;
     rows = buildRadarRows(tickers, btcChangePct, spot).filter(radarAlertEligible);
   } catch (err) {

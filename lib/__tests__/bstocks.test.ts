@@ -228,11 +228,12 @@ describe("tab, copy and crypto Radar", () => {
     const c = code("components/radar/BStocksRadar.tsx");
     expect(c).not.toMatch(/StarButton|watchlist|useWatchlist|\/journal|\/investor|\b(buy|sell|order|orders|prepare|trade)\b/i);
   });
-  it("crypto Radar's universe is untouched: bStock-style pairs stay excluded and MUB/SNDKB are not added to or removed from the list", () => {
+  it("crypto Radar's static fallback keeps the original 17 codes and now also has the confirmed MUB and SNDKB (BSTOCKS-CLASSIFY-v1)", () => {
     const src = readFileSync("lib/radarUniverse.ts", "utf8");
-    expect(src).toContain('"CBRSB", "COINB"'); expect(src).not.toMatch(/"MUB"|"SNDKB"/);
+    expect(src).toContain('"CBRSB", "COINB"'); expect(src).toMatch(/"MUB"/); expect(src).toMatch(/"SNDKB"/);
     const t = (symbol: string) => ({ symbol, lastPrice: "10", priceChangePercent: "1", quoteVolume: "1000", highPrice: "11", lowPrice: "9", closeTime: Date.now() });
     expect(isRadarEligible(t("TSLABUSDT"))).toBe(false);
-    expect(isRadarEligible(t("MUBUSDT"))).toBe(true);
+    expect(isRadarEligible(t("MUBUSDT"))).toBe(false);
+    expect(isRadarEligible(t("SNDKBUSDT"))).toBe(false);
   });
 });

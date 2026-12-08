@@ -1,6 +1,8 @@
 // Thin client for Binance's public REST endpoints. No API key required —
 // these are the same public endpoints powering the price ticker.
 
+import { setOfficialBStockCodes } from "@/lib/radarUniverse";
+
 export type Ticker24h = {
   symbol: string;
   lastPrice: string;
@@ -35,6 +37,18 @@ export async function getUsdtSymbols(): Promise<string[]> {
     .sort();
 }
 
+/** The official bStocks list from our own /api/bstocks (cached on the server). Failures are ignored: the static fallback still applies. */
+async function loadOfficialBStockCodes(): Promise<void> {
+  try {
+    const res = await fetch("/api/bstocks", { cache: "no-store", signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return;
+    const data = (await res.json()) as { assets?: { code?: unknown }[] };
+    if (Array.isArray(data.assets)) setOfficialBStockCodes(data.assets.map((a) => (typeof a?.code === "string" ? a.code : "")));
+  } catch {
+    /* keep the static fallback */
+  }
+}
+
 type ExchangeSymbol = { symbol: string; quoteAsset: string; status: string; isSpotTradingAllowed?: boolean };
 
 let spotCache: { at: number; set: Set<string> } | null = null;
@@ -53,6 +67,9 @@ export async function getSpotTradingSymbols(): Promise<Set<string> | null> {
   if (spotCache && Date.now() - spotCache.at < SPOT_TTL_MS) return spotCache.set;
   if (spotInflight) return spotInflight;
   spotInflight = (async () => {
+    // BSTOCKS-CLASSIFY-v1: refresh the official bStock codes alongside the spot list (browser only; push.ts does it on the server).
+    // Registration only: the returned set is unchanged, so the Analyzer pair picker and Binance links behave exactly as before.
+    const official = typeof window !== "undefined" ? loadOfficialBStockCodes() : Promise.resolve();
     try {
       const res = await fetch(`${BASE}/exchangeInfo?symbolStatus=TRADING`, {
         cache: "no-store",
@@ -67,6 +84,7 @@ export async function getSpotTradingSymbols(): Promise<Set<string> | null> {
           .map((s) => s.symbol)
       );
       if (set.size < 50) return spotCache?.set ?? null; // implausibly small: don't trust it
+      await official; // the Crypto lists are built only after the official bStock codes are in (or failed quietly)
       spotCache = { at: Date.now(), set };
       return set;
     } catch {
