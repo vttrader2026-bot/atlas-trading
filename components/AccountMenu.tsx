@@ -1,14 +1,33 @@
 "use client";
 
 // Clerk's account menu with two extra entries: Notification settings and Language.
+import { useEffect, useRef } from "react";
 import { UserButton } from "@clerk/nextjs";
 import { useLanguage } from "@/lib/i18n";
 import LangFlag from "@/components/LangFlags";
 import { LANGUAGES } from "@/components/LanguageSelect";
+import { profileMenuLabel } from "@/lib/i18n/parts/accountNav";
 
 export default function AccountMenu() {
   const { lang, setLang, t } = useLanguage();
+  const label = profileMenuLabel(lang);
+  const wrapRef = useRef<HTMLSpanElement>(null);
+  // ACCOUNT-NAV-v2: Clerk gives its avatar button an English aria-label and rewrites it when the menu opens or closes.
+  // Keep the translated label on that button. Only aria-label is set; aria-expanded / aria-haspopup stay Clerk's.
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const apply = () => {
+      const btn = wrap.querySelector<HTMLElement>('button[aria-haspopup="dialog"]');
+      if (btn && btn.getAttribute("aria-label") !== label) btn.setAttribute("aria-label", label);
+    };
+    apply();
+    const obs = new MutationObserver(apply);
+    obs.observe(wrap, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-label"] });
+    return () => obs.disconnect();
+  }, [label]);
   return (
+    <span ref={wrapRef} title={label} className="inline-flex shrink-0">
     <UserButton>
       <UserButton.MenuItems>
         <UserButton.Link
@@ -31,5 +50,6 @@ export default function AccountMenu() {
         ))}
       </UserButton.MenuItems>
     </UserButton>
+    </span>
   );
 }

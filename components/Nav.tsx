@@ -11,6 +11,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import LanguageSelect from "@/components/LanguageSelect";
 import NotificationBell from "@/components/NotificationBell";
 import AccountMenu from "@/components/AccountMenu";
+import { accountLinkLabel } from "@/lib/i18n/parts/accountNav";
 import MembershipBadge, { useMembershipBadge } from "@/components/MembershipBadge";
 import { InstallMenuButton } from "@/components/InstallApp";
 import {
@@ -244,7 +245,7 @@ export default function Nav() {
             href="/account"
             className="shrink-0 px-2 py-1 text-xs text-text-muted hover:text-text transition-colors"
           >
-            {t("nav.account")}
+            {accountLinkLabel(lang)}
           </Link>
           <AccountMenu />
         </>
@@ -408,7 +409,7 @@ export default function Nav() {
                   href="/account"
                   className="shrink-0 px-2 py-1 text-xs text-text-muted hover:text-text transition-colors"
                 >
-                  {t("nav.account")}
+                  {accountLinkLabel(lang)}
                 </Link>
                 <AccountMenu />
               </>
