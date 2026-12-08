@@ -82,26 +82,75 @@ export function inactiveReason(volume: number | null, trades: number | null | un
 
 export const SESSION_OPEN_MIN = 9 * 60 + 30;
 export const SESSION_CLOSE_MIN = 16 * 60;
+export const NY_ZONE = "America/New_York";
+/** Nouakchott is on GMT all year (no daylight saving). */
+export const NKC_ZONE = "Africa/Nouakchott";
+
+/** open = Mon-Fri 09:30-16:00 New York; outside = a weekday before the open or after the close; closed = Saturday or Sunday. */
+export type SessionState = "open" | "outside" | "closed";
 export type UsSession = {
   /** Inside Mon-Fri 09:30-16:00 America/New_York. Approximate: holidays and early closes are NOT considered. */
   inRegularHours: boolean;
   weekend: boolean;
   /** "HH:MM" in New York time. */
   etTime: string;
+  state: SessionState;
+  /** "EST" or "EDT" (what New York is on right now). */
+  etAbbr: string;
+  /** "HH:MM" in Nouakchott. */
+  nouakchottTime: string;
+  /** How many hours Nouakchott is ahead of New York right now (5 in winter, 4 in US daylight saving time). */
+  aheadHours: number;
+  /** Today's regular open and close (09:30 and 16:00 New York) shown in Nouakchott time, "HH:MM". */
+  openNouakchott: string;
+  closeNouakchott: string;
 };
 
-/** Approximate US regular-session clock. Uses Intl with the America/New_York zone, so daylight saving is handled by the platform. */
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** Minutes a zone is ahead of UTC at an instant (negative for New York). The platform's time zone rules decide, including daylight saving. */
+export function zoneOffsetMinutes(zone: string, ts: number): number {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ts));
+  const g = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const minute = Math.floor(ts / 60_000) * 60_000;
+  return Math.round((Date.UTC(g("year"), g("month") - 1, g("day"), g("hour") % 24, g("minute")) - minute) / 60_000);
+}
+
+const hhmm = (zone: string, ts: number) => {
+  const m = zoneOffsetMinutes(zone, ts);
+  const local = new Date(ts + m * 60_000);
+  return `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
+};
+
+/** Approximate US regular-session clock. Uses Intl with the America/New_York and Africa/Nouakchott zones, so daylight saving is handled by the platform. */
 export function usSession(now: number): UsSession {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now));
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: NY_ZONE, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "short" }).formatToParts(new Date(now));
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   const weekday = get("weekday");
   const hour = Number(get("hour")) % 24;
   const minute = Number(get("minute"));
   const minutes = hour * 60 + minute;
   const weekend = weekday === "Sat" || weekday === "Sun";
+  const inRegularHours = !weekend && minutes >= SESSION_OPEN_MIN && minutes < SESSION_CLOSE_MIN;
+
+  // Today's 09:30 and 16:00 in New York as instants (offset taken at that wall-clock time, so a DST change day is still right).
+  const wall = (h: number, m: number) => {
+    const asUtc = Date.UTC(Number(get("year")), Number(get("month")) - 1, Number(get("day")), h, m);
+    let ts = asUtc - zoneOffsetMinutes(NY_ZONE, now) * 60_000;
+    ts = asUtc - zoneOffsetMinutes(NY_ZONE, ts) * 60_000;
+    return ts;
+  };
+  const etOffset = zoneOffsetMinutes(NY_ZONE, now);
+  const nkcOffset = zoneOffsetMinutes(NKC_ZONE, now);
   return {
-    inRegularHours: !weekend && minutes >= SESSION_OPEN_MIN && minutes < SESSION_CLOSE_MIN,
+    inRegularHours,
     weekend,
-    etTime: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+    etTime: `${pad(hour)}:${pad(minute)}`,
+    state: weekend ? "closed" : inRegularHours ? "open" : "outside",
+    etAbbr: get("timeZoneName") || "ET",
+    nouakchottTime: hhmm(NKC_ZONE, now),
+    aheadHours: (nkcOffset - etOffset) / 60,
+    openNouakchott: hhmm(NKC_ZONE, wall(9, 30)),
+    closeNouakchott: hhmm(NKC_ZONE, wall(16, 0)),
   };
 }

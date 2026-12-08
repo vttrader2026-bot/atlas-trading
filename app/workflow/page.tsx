@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PageHeader from "@/components/ui/PageHeader";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useLanguage } from "@/lib/i18n";
@@ -172,15 +173,7 @@ export default function WorkflowPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 sm:px-6 py-10 sm:py-16">
       <header className="wf-rise mb-10 sm:mb-14" style={{ "--i": 0 } as CSSProperties}>
-        <div className="flex items-center gap-2.5 font-data text-xs tracking-[0.22em] text-gold">
-          <span className="relative flex h-2 w-2" aria-hidden="true">
-            <span className="wf-ping absolute inline-flex h-full w-full rounded-full bg-gold opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-gold" />
-          </span>
-          {t("workflow.eyebrow")}
-        </div>
-        <h1 className="mt-4 font-heading text-3xl sm:text-5xl font-semibold leading-[1.1] tracking-tight text-text">{t("workflow.title")}</h1>
-        <p className="mt-4 max-w-2xl text-base sm:text-lg leading-relaxed text-text-muted">{t("workflow.subtitle")}</p>
+        <PageHeader eyebrow={t("workflow.eyebrow")} title={t("workflow.title")} description={t("workflow.subtitle")} />
         <div className="mt-6 flex gap-1.5" aria-hidden="true">
           {steps.map((s) => (
             <span key={s.key} className="h-1 flex-1 rounded-full opacity-80" style={{ background: s.accent }} />

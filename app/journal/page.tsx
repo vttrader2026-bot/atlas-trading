@@ -2,6 +2,7 @@
 
 // ATLAS-JOURNAL-v2
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { Trade, computeDashboard, loadTrades, saveTrades, statusOf, unrealizedPnl } from "@/lib/journal";
 import { useLanguage } from "@/lib/i18n";
@@ -242,24 +243,28 @@ export default function JournalPage() {
 
   return (
     <main className="max-w-5xl mx-auto px-6 py-12 sm:py-14">
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div className="max-w-xl">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("journal.title")}</h1>
-          <p className="text-text-muted text-sm mt-1">{t("journal.subtitle")}</p>
-          <Link href="/academy/trading-journal-habit" className="inline-block mt-2 text-xs text-gold hover:opacity-80 transition-opacity">
-            {t("journal.guideLink")}
-          </Link>
-          <Link href="/performance" className="inline-block mt-2 ms-4 text-xs text-gold hover:opacity-80 transition-opacity">
-            {t("perf.journalLink")} →
-          </Link>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={importFromPlan} className="btn-secondary">{t("journal.importPlan")}</button>
-          <button type="button" onClick={openSignalPicker} className="btn-secondary">{t("journal.importSignal")}</button>
-          <button type="button" onClick={downloadPdf} disabled={trades.length === 0} className="btn-secondary">{t("journal.downloadPdf")}</button>
-          <button type="button" onClick={startNew} className="btn-primary">{t("journal.addTrade")}</button>
-        </div>
-      </div>
+      <PageHeader
+        title={t("journal.title")}
+        description={t("journal.subtitle")}
+        meta={
+          <>
+            <Link href="/academy/trading-journal-habit" className="text-gold hover:opacity-80 transition-opacity">
+              {t("journal.guideLink")}
+            </Link>
+            <Link href="/performance" className="text-gold hover:opacity-80 transition-opacity">
+              {t("perf.journalLink")} →
+            </Link>
+          </>
+        }
+        actions={
+          <>
+            <button type="button" onClick={importFromPlan} className="btn-secondary">{t("journal.importPlan")}</button>
+            <button type="button" onClick={openSignalPicker} className="btn-secondary">{t("journal.importSignal")}</button>
+            <button type="button" onClick={downloadPdf} disabled={trades.length === 0} className="btn-secondary">{t("journal.downloadPdf")}</button>
+            <button type="button" onClick={startNew} className="btn-primary">{t("journal.addTrade")}</button>
+          </>
+        }
+      />
 
       <NotificationCard />
 

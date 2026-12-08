@@ -1,12 +1,14 @@
 "use client";
 
 import StarButton from "@/components/watchlist/StarButton";
+import PageHeader from "@/components/ui/PageHeader";
 import { useEffect, useId, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useLanguage } from "@/lib/i18n";
 import { getRemainingUses, recordUse, DAILY_ANALYZE_LIMIT } from "@/lib/usageLimit";
+import { PLAN_LIMITS } from "@/lib/entitlementConfig";
 import { useAuth } from "@clerk/nextjs";
 import PairPicker from "@/components/analyzer/PairPicker";
 import AnalysisResult from "@/components/analyzer/AnalysisResult";
@@ -21,16 +23,24 @@ const TIMEFRAMES = ["auto", "15M", "1H", "4H", "1D", "1W"];
 // (measured per breakpoint) so the content below, and the footer, do not jump down when the banner appears.
 const BANNER_SPACE = "mt-6 min-h-[210px] min-[430px]:min-h-[186px] sm:min-h-[193px] md:min-h-[120px]";
 
+/** The daily allowances come from lib/entitlementConfig.ts (the same numbers the server enforces), never from typed-in text. */
+function fillLimits(text: string): string {
+  return text.replace("{free}", String(PLAN_LIMITS.free.analyzerPerDay)).replace("{elite}", String(PLAN_LIMITS.elite.analyzerPerDay));
+}
+
 function AnalyzerHeader() {
   const { t } = useLanguage();
   return (
-    <>
-      <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("analyzer.title")}</h1>
-      <p className="text-text-muted text-sm mt-1 max-w-xl">{t("analyzer.subtitle")}</p>
-      <span className="mt-3 inline-block px-2.5 py-1 rounded-full border border-gold/30 text-gold text-xs font-semibold">
-        {t("analyzer.valueProp")}
-      </span>
-    </>
+    <PageHeader
+      title={t("analyzer.title")}
+      description={t("analyzer.subtitle")}
+      meta={
+        <span className="inline-block px-2.5 py-1 rounded-full border border-gold/30 text-gold text-xs font-semibold">
+          {fillLimits(t("analyzer.valueProp"))}
+        </span>
+      }
+      note={t("analyzer.note")}
+    />
   );
 }
 
@@ -272,7 +282,7 @@ function AnalyzerPageInner() {
       ) : plan === "free" ? (
         <div className="mt-6 border border-gold/30 bg-gold/5 rounded-xl p-6">
           <div className="text-sm text-gold">{t("analyzer.limitReachedTitle")}</div>
-          <p className="mt-2 text-sm text-text-muted leading-relaxed">{t("analyzer.limitUpgradeBody")}</p>
+          <p className="mt-2 text-sm text-text-muted leading-relaxed">{fillLimits(t("analyzer.limitUpgradeBody"))}</p>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="text-2xl font-bold">
               $14.99<span className="text-sm text-text-muted font-normal">{t("eliteSection.perMonth")}</span>

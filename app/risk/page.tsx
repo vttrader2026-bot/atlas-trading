@@ -2,6 +2,7 @@
 
 // ATLAS-RISK-CALC-v2
 import { useMemo, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n";
 import { RISK_PRESETS, calcPositionBased, calcRiskBased, parseInput, type Common, type RiskError } from "@/lib/riskCalc";
@@ -55,8 +56,7 @@ export default function RiskPage() {
 
   return (
     <main className="max-w-3xl mx-auto px-6 py-12 sm:py-14">
-      <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("risk.title")}</h1>
-      <p className="text-text-muted text-sm mt-1">{t("risk.subtitle")}</p>
+      <PageHeader title={t("risk.title")} description={t("risk.subtitle")} />
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <div role="tablist" aria-label={t("risk.modeLabel")} className="flex rounded-md border border-line overflow-hidden">

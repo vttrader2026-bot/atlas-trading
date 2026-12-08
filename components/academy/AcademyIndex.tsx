@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PageHeader from "@/components/ui/PageHeader";
 import { useLanguage } from "@/lib/i18n";
 import OneOnOnePlan from "@/components/academy/OneOnOnePlan";
 import BinanceResourceCard from "@/components/academy/BinanceResourceCard";
@@ -12,7 +13,7 @@ import { SECTION_ORDER, SECTION_LABELS, lessonsBySection } from "@/lib/academy-c
 // touched file.
 // ATLAS-COMMUNITY-v2
 const CHROME = {
-  title: { en: "Academy", ar: "تعلّم", fr: "Académie" },
+  title: { en: "Academy", ar: "الأكاديمية", fr: "Académie" },
   subtitle: {
     en: "Short, practical lessons on trading basics and risk management — each one ends with a link to try the concept in a real tool on the site.",
     ar: "دروس قصيرة ومباشرة لفهم أساسيات التداول وإدارة المخاطر — كل درس ينتهي برابط لتجربة المفهوم في أداة حقيقية على الموقع.",
@@ -95,8 +96,7 @@ export default function AcademyIndex() {
 
   return (
     <main className="max-w-5xl mx-auto px-6 py-10">
-      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{CHROME.title[lang]}</h1>
-      <p className="text-text-muted text-sm mt-1 max-w-xl">{CHROME.subtitle[lang]}</p>
+      <PageHeader title={CHROME.title[lang]} description={CHROME.subtitle[lang]} />
 
       {/* VIDEOS-v1 */}
       <div className="mt-8 card card-accent p-6">

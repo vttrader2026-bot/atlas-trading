@@ -45,7 +45,7 @@ export default function Home() {
                 <br />
                 <span className="text-gold">{t("home.heroLine3")}</span>
               </h1>
-              <p className="home-rise mt-7 text-text-muted text-lg sm:text-xl max-w-lg leading-relaxed" style={{ animationDelay: "0.16s" }}>
+              <p className="home-rise mt-7 text-text-muted text-base sm:text-lg max-w-lg leading-relaxed" style={{ animationDelay: "0.16s" }}>
                 {t("home.heroBody")}
               </p>
               <div className="home-rise mt-10 flex flex-wrap gap-3" style={{ animationDelay: "0.24s" }}>

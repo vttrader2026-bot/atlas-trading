@@ -1,5 +1,8 @@
+import { PLAN_LIMITS } from "@/lib/entitlementConfig";
+
 const STORAGE_KEY = "atlas-trading.analyzeUsage.v1";
-export const DAILY_ANALYZE_LIMIT = 3;
+/** Same number as the free plan in lib/entitlementConfig.ts (kept as an export for existing imports). */
+export const DAILY_ANALYZE_LIMIT = PLAN_LIMITS.free.analyzerPerDay;
 
 type UsageRecord = { date: string; count: number };
 

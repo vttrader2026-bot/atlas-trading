@@ -2,6 +2,7 @@
 
 // ATLAS-TRADEPLAN-v2
 import { PLAN_LIMITS } from "@/lib/entitlementConfig";
+import PageHeader from "@/components/ui/PageHeader";
 import UpgradeText from "@/components/UpgradeText";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -354,14 +355,16 @@ export default function TradePlanPage() {
 
   return (
     <main className="max-w-4xl mx-auto px-6 py-12 sm:py-14">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("tradePlan.title")}</h1>
-        <div className="flex gap-2 items-center mt-2">
-          <span className="tag tag-bull">{t("risk.spotLong")}</span>
-          <span className={`tag ${entered ? "tag-bull" : ""}`}>{entered ? t("tradePlan.enteredChip") : t("tradePlan.draftChip")}</span>
-        </div>
-      </div>
-      <p className="text-text-muted text-sm mt-1 max-w-xl">{t("tradePlan.subtitle")}</p>
+      <PageHeader
+        title={t("tradePlan.title")}
+        description={t("tradePlan.subtitle")}
+        meta={
+          <>
+            <span className="tag tag-bull">{t("risk.spotLong")}</span>
+            <span className={`tag ${entered ? "tag-bull" : ""}`}>{entered ? t("tradePlan.enteredChip") : t("tradePlan.draftChip")}</span>
+          </>
+        }
+      />
 
       {signalMsg && <p className="mt-4 text-sm text-text-muted" role="status">{signalMsg}</p>}
       <DraftsPanel

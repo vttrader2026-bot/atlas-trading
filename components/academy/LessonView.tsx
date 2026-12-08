@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import PageHeader from "@/components/ui/PageHeader";
 import { useLanguage } from "@/lib/i18n";
 import { SECTION_LABELS, type Lesson } from "@/lib/academy-content";
 import LessonDiagram from "@/components/academy/LessonDiagram";
@@ -18,8 +19,7 @@ export default function LessonView({ lesson }: { lesson: Lesson }) {
         {backArrow} {t("nav.academy")}
       </Link>
 
-      <div className="text-label text-gold mt-4">{SECTION_LABELS[lesson.section][lang]}</div>
-      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-1">{lesson.title[lang]}</h1>
+      <PageHeader className="mt-4" eyebrow={SECTION_LABELS[lesson.section][lang]} title={lesson.title[lang]} />
 
       {lesson.hasDiagram !== false && (
         <div className="mt-6">

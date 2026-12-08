@@ -2,6 +2,7 @@
 // SOCIAL-STUDIO-v1: Atlas Social Media Studio. Replaces the old promo-card generator: compositions of virtual iPhones
 // (the homepage and Investor phones plus feature screens) with editable text, 4 social formats, EN/FR/AR, light/dark, PNG export.
 import { useEffect, useRef, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import { useLanguage } from "@/lib/i18n";
 import { StudioExportError, describeExportError, renderStudioPng } from "@/lib/studioExport";
 import EndScreenCreator from "@/components/studio/EndScreenCreator";
@@ -216,8 +217,7 @@ export default function SharePage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-10">
-      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{tr("title")}</h1>
-      <p className="mt-1 max-w-2xl text-sm text-text-muted">{tr("subtitle")}</p>
+      <PageHeader title={tr("title")} description={tr("subtitle")} />
       <div className="mt-5"><Seg label={tr("title")} value={mode} onChange={changeMode} options={[{ value: "phones", label: tr("tabPhones") }, { value: "end", label: tr("tabEnd") }, { value: "thumb", label: tr("tabThumb") }]} /></div>
 
       <StudioProjects type={projectType} tool={() => (mode === "phones" ? phoneHandle : toolRef.current)} current={current} onCurrent={setCurrent} onOpen={openProject} onNew={newDesign} version={opened.key} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import { getAllTickers24h, formatPrice, formatCompact, Ticker24h } from "@/lib/binance";
 import { useLanguage } from "@/lib/i18n";
 
@@ -50,20 +51,20 @@ export default function TickerPage() {
 
   return (
     <main className="max-w-6xl mx-auto px-6 py-12 sm:py-14">
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("ticker.title")}</h1>
-          <p className="text-text-muted text-sm mt-1">
-            {t("ticker.subtitle")} · {tickers.length || "…"} {t("ticker.symbols")} · {t("ticker.refreshes")}
-          </p>
-        </div>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t("ticker.searchPlaceholder")}
-          className="input w-56"
-        />
-      </div>
+      <PageHeader
+        title={t("ticker.title")}
+        description={t("ticker.subtitle")}
+        meta={<span>{tickers.length || "…"} {t("ticker.symbols")} · {t("ticker.refreshes")}</span>}
+        actions={
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("ticker.searchPlaceholder")}
+            aria-label={t("ticker.searchPlaceholder")}
+            className="input w-56 max-sm:w-full"
+          />
+        }
+      />
 
       {error && <p className="mt-4 text-sm text-bear">{error}</p>}
 

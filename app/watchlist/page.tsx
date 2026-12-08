@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { formatCompact, formatPrice } from "@/lib/binance";
 import { useLanguage } from "@/lib/i18n";
@@ -163,8 +164,7 @@ export default function WatchlistPage() {
 
   return (
     <main className="max-w-6xl mx-auto px-6 py-12 sm:py-14">
-      <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("watchlist.title")}</h1>
-      <p className="text-text-muted text-base mt-2 max-w-2xl leading-relaxed">{t("watchlist.subtitle")}</p>
+      <PageHeader title={t("watchlist.title")} description={t("watchlist.subtitle")} />
 
       {/* Add a coin */}
       <form onSubmit={onSubmit} className="mt-8 relative max-w-xl" role="search">

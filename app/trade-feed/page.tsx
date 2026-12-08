@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import { authHref } from "@/lib/activeSignals";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
@@ -221,15 +222,16 @@ export default function TradeFeedPage() {
 
   return (
     <main className="max-w-4xl mx-auto px-6 py-10">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{t("tradeFeed.title")}</h1>
-          <p className="text-text-muted text-sm mt-1 max-w-xl">{t("tradeFeed.subtitle")}</p>
-        </div>
-        {isLoaded && isSignedIn && (
-          <Link href="/journal" className="btn-secondary shrink-0">{t("tradeFeed.myJournal")}</Link>
-        )}
-      </div>
+      <PageHeader
+        title={t("tradeFeed.title")}
+        description={t("tradeFeed.subtitle")}
+        note={t("tradeFeed.note")}
+        actions={
+          isLoaded && isSignedIn && (
+            <Link href="/journal" className="btn-secondary shrink-0">{t("tradeFeed.myJournal")}</Link>
+          )
+        }
+      />
       {isOwner && <button type="button" data-new-investment-signal onClick={() => setShareOpen(true)} className="btn-secondary mt-4">{t("investSignal.newSignal")}</button>}
 
       {isLoaded && !isSignedIn && (

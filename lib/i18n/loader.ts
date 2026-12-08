@@ -2,9 +2,33 @@
 // English is bundled (the server-rendered HTML is English, and it is the fallback for any missing key).
 // Arabic and French are separate chunks, downloaded only when that language is saved or selected.
 import { en } from "./en";
+import { headersEn as headersEnBase } from "./parts/headers.en";
+import { headersExtraEn } from "./parts/headersExtra.en";
 import type { Dict, Lang } from "./types";
 
+/** Deep-merges override groups (later wins, base untouched). Used only for the override layer below, never for the dictionaries. */
+export function mergeDict(base: Dict, over: Dict): Dict {
+  const out: Dict = { ...base };
+  for (const [k, v] of Object.entries(over)) {
+    const b = out[k];
+    out[k] = typeof v === "string" || typeof b !== "object" || b === null ? v : mergeDict(b, v);
+  }
+  return out;
+}
+
 const cache: Partial<Record<Lang, Dict>> = { en };
+
+/**
+ * HEADERS-v1: copy that wins over the main dictionary for the same key and adds new keys (page headers, Arabic terminology).
+ * English is bundled; Arabic and French load with their language (see loadOverrides), so only the language in use is downloaded.
+ * The dictionaries themselves are not changed: makeT() looks here first.
+ */
+const headersEn: Dict = mergeDict(headersEnBase, headersExtraEn);
+const overrides: Partial<Record<Lang, Dict>> = { en: headersEn };
+const overrideLoaders: Record<Exclude<Lang, "en">, () => Promise<Dict>> = {
+  ar: () => Promise.all([import("./parts/headers.ar"), import("./parts/headersExtra.ar")]).then(([h, x]) => mergeDict(mergeDict(mergeDict(h.headersAr, h.headersArNav), h.headersArTerms), x.headersExtraAr)),
+  fr: () => Promise.all([import("./parts/headers.fr"), import("./parts/headersExtra.fr")]).then(([h, x]) => mergeDict(h.headersFr, x.headersExtraFr)),
+};
 const inflight: Partial<Record<Lang, Promise<Dict>>> = {};
 
 export const englishDict: Dict = en;
@@ -31,7 +55,11 @@ export function loadDict(lang: Lang): Promise<Dict> {
   const pending = inflight[lang];
   if (pending) return pending;
   const p = importers[lang as Exclude<Lang, "en">]()
-    .then((d) => {
+    .then(async (d) => {
+      // The header/terminology overrides come with the language. If they fail to load the language still works with the main dictionary.
+      if (!overrides[lang]) {
+        try { overrides[lang] = await overrideLoaders[lang as Exclude<Lang, "en">](); } catch { /* main dictionary only */ }
+      }
       cache[lang] = d;
       return d;
     })
@@ -61,5 +89,13 @@ export function lookup(dict: Dict, path: string): string | undefined {
 
 /** Translator for one language: its own text, then English, then the key itself (the old behaviour for a missing key). */
 export function makeT(dict: Dict, lang: Lang): (path: string) => string {
-  return (path) => lookup(dict, path) ?? (lang !== "en" ? lookup(englishDict, path) : undefined) ?? path;
+  return (path) => {
+    const own = overrides[lang];
+    const fromOverride = own ? lookup(own, path) : undefined;
+    if (fromOverride !== undefined) return fromOverride;
+    const text = lookup(dict, path);
+    if (text !== undefined) return text;
+    if (lang === "en") return path;
+    return lookup(headersEn, path) ?? lookup(englishDict, path) ?? path;
+  };
 }

@@ -19,6 +19,7 @@
 // nothing is persisted yet.
 
 import { useCallback, useRef } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import { useLanguage } from "@/lib/i18n";
 import { CHART_TIMEFRAMES, baseOfUsdtSymbol, errorKeyForCode } from "@/lib/chartLive";
 import { ZOOM_STEP } from "@/lib/chartViewport";
@@ -91,11 +92,7 @@ export default function ChartWorkspace() {
 
   return (
     <main className="px-2 py-2 sm:px-3">
-      <div className="sr-only">
-        <p>{t("charts.eyebrow")}</p>
-        <h1>{t("charts.title")}</h1>
-        <p>{t("charts.subtitle")}</p>
-      </div>
+      <PageHeader srOnly eyebrow={t("charts.eyebrow")} title={t("charts.title")} description={t("charts.subtitle")} />
 
       <section
         ref={panelRef}

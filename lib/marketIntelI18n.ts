@@ -19,7 +19,7 @@ function flatten(dict: Dict, prefix = ""): Record<string, string> {
 const en: Dict = {
   title: "Institutional Radar",
   subtitle:
-    "Institutional Radar is a curated crypto research tool that helps users discover and compare digital assets connected to major institutional portfolios, indices and public market narratives. It is designed for research and discovery, not as a guarantee of investment performance.",
+    "Discover and compare crypto assets linked to major institutional portfolios, indices and market themes. A research tool for discovery, not a promise of returns.",
   disclaimer:
     "Descriptive market analysis only. Nothing on this page is a prediction, a trading signal, or a guarantee of future performance.",
   filterAll: "All categories",
@@ -157,7 +157,7 @@ const en: Dict = {
 const ar: Dict = {
   title: "Institutional Radar",
   subtitle:
-    "Institutional Radar هي أداة بحث متخصصة في سوق العملات الرقمية، تساعد المستخدمين على اكتشاف ومقارنة الأصول الرقمية المرتبطة بالمحافظ المؤسسية الكبرى والمؤشرات والسرديات المتداولة في الأسواق.",
+    "اكتشف وقارن الأصول الرقمية المرتبطة بالمحافظ المؤسسية الكبرى والمؤشرات وتوجهات السوق. أداة بحث للاكتشاف، وليست وعدًا بأي عائد.",
   disclaimer:
     "تحليل سوقي وصفي فقط. لا شيء في هذه الصفحة يعد تنبؤًا أو إشارة تداول أو ضمانًا لأداء مستقبلي.",
   filterAll: "جميع الفئات",
@@ -295,7 +295,7 @@ const ar: Dict = {
 const fr: Dict = {
   title: "Institutional Radar",
   subtitle:
-    "Institutional Radar est un outil de recherche dédié aux cryptomonnaies qui permet de découvrir et de comparer des actifs numériques liés aux grands portefeuilles institutionnels, aux indices et aux tendances narratives du marché.",
+    "Découvrez et comparez les actifs numériques liés aux grands portefeuilles institutionnels, aux indices et aux thèmes de marché. Un outil de recherche et de découverte, sans promesse de rendement.",
   disclaimer:
     "Analyse de marché descriptive uniquement. Rien sur cette page n'est une prédiction, un signal de trading, ou une garantie de performance future.",
   filterAll: "Toutes les catégories",

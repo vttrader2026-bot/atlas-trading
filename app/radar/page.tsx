@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { formatPrice, formatCompact, getSpotTradingSymbols } from "@/lib/binance";
 import { useLiveTickers } from "@/lib/useLiveTickers";
@@ -133,7 +134,7 @@ export default function RadarPage() {
   if (market === "bstocks") {
     return (
       <main className="max-w-6xl mx-auto px-6 py-12 sm:py-14">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("radar.title")}</h1>
+        <PageHeader title={t("radar.title")} description={t("radar.subtitleBStocks")} />
         <RadarMarketSwitch market={market} onChange={changeMarket} />
         <BStocksRadar />
       </main>
@@ -142,10 +143,7 @@ export default function RadarPage() {
 
   return (
     <main className="max-w-6xl mx-auto px-6 py-12 sm:py-14">
-      <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("radar.title")}</h1>
-      <p className="text-text-muted text-base mt-2 max-w-2xl leading-relaxed">
-        {t("radar.subtitle")}
-      </p>
+      <PageHeader title={t("radar.title")} description={t("radar.subtitle")} />
       <RadarMarketSwitch market={market} onChange={changeMarket} />
 
       {!error && !rows && <p className="mt-8 text-base text-text-muted">{t("radar.loading")}</p>}

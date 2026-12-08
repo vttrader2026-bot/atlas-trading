@@ -52,33 +52,75 @@ function fillNode(template: string, key: string, node: ReactNode): ReactNode {
 const DOT: Record<ConnectionState, string> = { live: "bg-bull", reconnecting: "bg-gold", "no-updates": "bg-gold", offline: "bg-bear" };
 const CONN_KEY: Record<ConnectionState, string> = { live: "live", reconnecting: "reconnecting", "no-updates": "noUpdates", offline: "offline" };
 
+const SESSION_BADGE: Record<UsSession["state"], string> = {
+  open: "border-bull/40 bg-bull/10 text-bull",
+  outside: "border-gold/40 bg-gold/10 text-gold",
+  closed: "border-line bg-surface-raised text-text-muted",
+};
+const LIST_DOT: Record<ListFreshness["level"], string> = { fresh: "bg-bull", old: "bg-gold", stale: "bg-gold", unknown: "bg-text-muted" };
+
+function Card({ title, children, ...rest }: { title: string; children: ReactNode } & Record<`data-${string}`, string | undefined>) {
+  return (
+    <section {...rest} className="panel min-w-0 p-4">
+      <h2 className="text-label text-text-muted">{title}</h2>
+      {children}
+    </section>
+  );
+}
+const Row = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex items-baseline justify-between gap-3 py-1">
+    <dt className="text-text-muted">{label}</dt>
+    <dd className="font-medium text-text">{children}</dd>
+  </div>
+);
+
 /**
- * BSTOCKS-FRESHNESS-v1: compact status bar. Four separate things: connection health, price freshness, list freshness, and (below the
- * table header area) inactive tokens. The US-session line is an approximate hint, never a market status, and never a failure.
+ * BSTOCKS-FRESHNESS-v2: three cards. Price feed (is the live socket delivering, and when did prices last arrive), bStocks list (how fresh is the
+ * official list, inactive tokens) and the U.S. market session (New York and Nouakchott clocks, Open / Outside regular hours / Closed).
+ * The session card is an approximate hint, never a connection state, and "Live" is shown only when the feed really is live.
  */
 export function StatusBar({ t, now, conn, price: pf, list, session, inactiveCount }: {
   t: (k: string) => string; now: number; conn: ConnectionState; price: PriceFreshness; list: ListFreshness; session: UsSession; inactiveCount: number;
 }) {
   const age = (at: number) => { const a = ageParts(now - at); return t(`bstocks.status.age.${a.unit}`).replace("{n}", String(a.n)); };
   const warn = conn !== "live" ? (conn === "offline" ? "bstocks.status.connOffline" : conn === "no-updates" ? "bstocks.status.connNoUpdates" : "bstocks.status.connReconnecting") : pf.level === "delayed" ? "bstocks.status.priceDelayed" : null;
+  const stateKey = session.state === "open" ? "sessionOpen" : session.state === "outside" ? "sessionOutside" : "sessionClosed";
   return (
     <>
-      <div data-bstocks-status role="group" aria-label={t("bstocks.status.label")} className="mt-4 rounded-lg border border-line px-3 py-2 text-xs leading-relaxed text-text-muted sm:text-[13px]">
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-          <li data-conn={conn} role="status" className="flex items-center gap-1.5 font-semibold text-text">
-            <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${DOT[conn]}`} />
+      <div data-bstocks-status role="group" aria-label={t("bstocks.status.label")} className="mt-4 grid gap-3 text-sm md:grid-cols-2 lg:grid-cols-3">
+        <Card title={t("bstocks.status.feedTitle")}>
+          <p data-conn={conn} role="status" className="mt-2 flex items-center gap-2 text-base font-semibold text-text">
+            <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[conn]}`} />
             <span className="sr-only">{t("bstocks.status.connLabel")}: </span>{t(`bstocks.status.conn.${CONN_KEY[conn]}`)}
-          </li>
-          <li data-prices={pf.level}>{pf.at === null ? t("bstocks.status.pricesWaiting") : fillNode(t("bstocks.status.prices"), "age", <bdi>{age(pf.at)}</bdi>)}</li>
-          {list.at !== null && <li data-list={list.level}>{fillNode(t("bstocks.status.list"), "age", <bdi>{age(list.at)}</bdi>)}</li>}
-          {inactiveCount > 0 && <li data-inactive-count>{t("bstocks.status.inactiveCount").replace("{n}", String(inactiveCount))}</li>}
-        </ul>
-        <p data-session={session.inRegularHours ? "in" : "out"} className="mt-1.5">
-          <span className="font-semibold text-text">{t("bstocks.status.sessionTitle")}: </span>
-          {fillNode(t(session.inRegularHours ? "bstocks.status.sessionIn" : "bstocks.status.sessionOut"), "time", <bdi dir="ltr" className="font-data">{session.etTime}</bdi>)}
-        </p>
-        <p className="mt-1 text-[11px] sm:text-xs">{t("bstocks.status.sessionNote")}</p>
+          </p>
+          <p data-prices={pf.level} className="mt-1.5 text-text-muted">{pf.at === null ? t("bstocks.status.pricesWaiting") : fillNode(t("bstocks.status.prices"), "age", <bdi>{age(pf.at)}</bdi>)}</p>
+        </Card>
+        <Card title={t("bstocks.status.listTitle")}>
+          <p data-list={list.level} className="mt-2 flex items-center gap-2 text-base font-semibold text-text">
+            <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${LIST_DOT[list.level]}`} />
+            {t(`bstocks.status.listLevel.${list.level}`)}
+          </p>
+          {list.at !== null && <p className="mt-1.5 text-text-muted">{fillNode(t("bstocks.status.list"), "age", <bdi>{age(list.at)}</bdi>)}</p>}
+          {inactiveCount > 0 && <p data-inactive-count className="mt-1.5 text-text-muted">{t("bstocks.status.inactiveCount").replace("{n}", String(inactiveCount))}</p>}
+        </Card>
+        <Card title={t("bstocks.status.sessionCardTitle")} data-session={session.inRegularHours ? "in" : "out"} data-session-state={session.state}>
+          <p className="mt-2">
+            <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-semibold ${SESSION_BADGE[session.state]}`}>{t(`bstocks.status.${stateKey}`)}</span>
+            {session.weekend && <span className="ms-2 text-xs text-text-muted">{t("bstocks.status.sessionWeekend")}</span>}
+          </p>
+          <dl className="mt-2">
+            <Row label={t("bstocks.status.cityNy")}><bdi dir="ltr" className="font-data">{session.etTime}</bdi> <bdi dir="ltr" className="text-xs font-normal text-text-muted">{session.etAbbr}</bdi></Row>
+            <Row label={t("bstocks.status.cityNkc")}><bdi dir="ltr" className="font-data">{session.nouakchottTime}</bdi></Row>
+          </dl>
+          <p className="mt-2 border-t border-line pt-2 text-xs text-text-muted">{t("bstocks.status.hoursTitle")}</p>
+          <dl>
+            <Row label={t("bstocks.status.cityNy")}><bdi dir="ltr" className="font-data">09:30 – 16:00</bdi></Row>
+            <Row label={t("bstocks.status.cityNkc")}><bdi dir="ltr" className="font-data">{session.openNouakchott} – {session.closeNouakchott}</bdi></Row>
+          </dl>
+          <p data-session-diff={session.aheadHours} className="mt-1 text-xs text-text-muted">{fillNode(t("bstocks.status.ahead"), "n", <bdi dir="ltr" className="font-data">{session.aheadHours}</bdi>)}</p>
+        </Card>
       </div>
+      <p className="mt-2 text-xs leading-relaxed text-text-muted">{t("bstocks.status.sessionNote")}</p>
       {warn && <p data-warning="prices" role="status" className={`mt-3 text-sm ${conn === "offline" ? "text-bear" : "text-text-muted"}`}>{t(warn)}</p>}
       {list.level === "old" && <p data-warning="list-old" role="status" className="mt-3 text-sm text-text-muted">{t("bstocks.status.listOld")}</p>}
     </>
@@ -225,7 +267,7 @@ export default function BStocksRadar() {
 
   return (
     <section data-bstocks className="mt-6">
-      <div role="note" className="max-w-3xl border-s-2 border-gold ps-3 text-sm leading-relaxed text-text-muted">
+      <div role="note" data-bstocks-notice className="panel max-w-3xl border-s-2 !border-s-gold p-4 text-sm leading-relaxed text-text-muted">
         <p className="font-semibold text-text">{t("bstocks.noticeTitle")}</p>
         <p className="mt-1">{t("bstocks.notice")}</p>
       </div>

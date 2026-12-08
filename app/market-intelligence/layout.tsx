@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 // The route stays /market-intelligence (existing bookmarks and links keep working); the product is named Institutional Radar.
 const TITLE = "Institutional Radar | Atlas Trading";
 const DESCRIPTION =
-  "Institutional Radar is a curated crypto research tool that helps users discover and compare digital assets connected to major institutional portfolios, indices and public market narratives. It is designed for research and discovery, not as a guarantee of investment performance.";
+  "Discover and compare crypto assets linked to major institutional portfolios, indices and market themes. A research tool for discovery, not a promise of returns.";
 
 export const metadata: Metadata = {
   title: TITLE,

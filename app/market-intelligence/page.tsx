@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { formatCompact, formatPrice } from "@/lib/binance";
@@ -162,9 +163,7 @@ export default function MarketIntelligencePage() {
 
   return (
     <main className="max-w-6xl mx-auto px-6 py-12 sm:py-14">
-      <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{tr("title")}</h1>
-      <p className="text-text-muted text-base mt-2 max-w-2xl leading-relaxed">{tr("subtitle")}</p>
-      <p className="text-text-muted text-sm mt-3 max-w-2xl leading-relaxed italic">{tr("disclaimer")}</p>
+      <PageHeader title={tr("title")} description={tr("subtitle")} note={tr("disclaimer")} />
 
       {isLoaded && !isSignedIn && (
         <div className="mt-8 rounded-2xl border border-line bg-surface p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

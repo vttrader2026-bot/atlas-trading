@@ -2,6 +2,7 @@
 // PERFORMANCE-v1: read-only analytics over the Journal's closed trades. Reads the trades the Journal already keeps on this
 // device and never writes them. The optional starting equity is the only thing stored here, on this device only.
 import { useEffect, useMemo, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n";
 import { loadTrades, type Trade } from "@/lib/journal";
@@ -54,14 +55,12 @@ export default function PerformanceView() {
   if (!mounted) return null;
   return (
     <main className="max-w-5xl mx-auto px-6 py-12 sm:py-14">
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div className="max-w-xl">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("perf.title")}</h1>
-          <p className="text-text-muted text-sm mt-1">{t("perf.subtitle")}</p>
-        </div>
-        <Link href="/journal" className="btn-secondary">{t("perf.backToJournal")}</Link>
-      </div>
-      <p className="mt-3 text-xs text-text-muted">{t("perf.scope")}</p>
+      <PageHeader
+        title={t("perf.title")}
+        description={t("perf.subtitle")}
+        note={t("perf.scope")}
+        actions={<Link href="/journal" className="btn-secondary">{t("perf.backToJournal")}</Link>}
+      />
 
       {all.count === 0 ? (
         <div className="card p-8 mt-8 text-center">

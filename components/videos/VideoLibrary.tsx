@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n";
 import { CATEGORY_LABELS, isNewVideo, pick, usedCategories, videoPagePath, type Video, type VideoCategory } from "@/lib/videos";
@@ -23,8 +24,7 @@ export default function VideoLibrary({ videos }: { videos: Video[] }) {
 
   return (
     <main className="mx-auto max-w-6xl px-6 py-10">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{CHROME.title[lang]}</h1>
-      <p className="mt-1 max-w-xl text-sm text-text-muted">{CHROME.subtitle[lang]}</p>
+      <PageHeader title={CHROME.title[lang]} description={CHROME.subtitle[lang]} />
 
       {videos.length === 0 ? (
         <div className="card card-accent mt-8 p-6 sm:p-8">

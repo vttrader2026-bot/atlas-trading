@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
@@ -213,8 +214,7 @@ export default function AccountPage() {
 
   return (
     <main className="max-w-4xl mx-auto px-6 py-10">
-      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{t("account.title")}</h1>
-      <p className="text-text-muted text-sm mt-1 max-w-xl">{t("account.subtitle")}</p>
+      <PageHeader title={t("account.title")} description={t("account.subtitle")} />
 
       {!isLoaded && <p className="mt-8 text-text-muted text-sm">{t("account.loading")}</p>}
 

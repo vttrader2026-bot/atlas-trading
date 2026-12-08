@@ -1,6 +1,7 @@
 "use client";
 // ATLAS INVESTOR V1. Private (see lib/privateRoutes.ts). Manual records only: no exchange connection, no orders.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import { useLanguage } from "@/lib/i18n";
 import { useLiveTickers } from "@/lib/useLiveTickers";
 import { resolvePrices, summarize } from "@/lib/investor/calc";
@@ -81,9 +82,7 @@ export default function InvestorPage() {
   return (
     <CurrencyProvider>
     <main className="max-w-5xl mx-auto px-6 py-12 sm:py-14">
-      <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">{t("investor.title")}</h1>
-      <p className="text-text-muted text-sm mt-1 max-w-2xl">{t("investor.subtitle")}</p>
-      <p className="mt-3 max-w-3xl text-xs leading-relaxed text-text-muted border-s-2 border-gold ps-3">{t("investor.disclaimer")}</p>
+      <PageHeader title={t("investor.title")} description={t("investor.subtitle")} note={t("investor.disclaimer")} />
       <CurrencyBar />
       <DcaDueBanner refreshKey={doc.revision} onOpen={() => setTab("Dca")} />
 

@@ -5,13 +5,18 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { dictionaries } from "@/lib/i18nDictionaries";
 import { miT } from "@/lib/marketIntelI18n";
+import { makeT, loadDict } from "@/lib/i18n/loader";
+import { headersExtraEn } from "@/lib/i18n/parts/headersExtra.en";
+import { headersExtraAr } from "@/lib/i18n/parts/headersExtra.ar";
+import { headersExtraFr } from "@/lib/i18n/parts/headersExtra.fr";
+import { lookup } from "@/lib/i18n/loader";
 
 const read = (f: string) => readFileSync(f, "utf8");
 const NAME = "Institutional Radar";
 const DESC = {
-  en: "Institutional Radar is a curated crypto research tool that helps users discover and compare digital assets connected to major institutional portfolios, indices and public market narratives. It is designed for research and discovery, not as a guarantee of investment performance.",
-  ar: "Institutional Radar هي أداة بحث متخصصة في سوق العملات الرقمية، تساعد المستخدمين على اكتشاف ومقارنة الأصول الرقمية المرتبطة بالمحافظ المؤسسية الكبرى والمؤشرات والسرديات المتداولة في الأسواق.",
-  fr: "Institutional Radar est un outil de recherche dédié aux cryptomonnaies qui permet de découvrir et de comparer des actifs numériques liés aux grands portefeuilles institutionnels, aux indices et aux tendances narratives du marché.",
+  en: "Discover and compare crypto assets linked to major institutional portfolios, indices and market themes. A research tool for discovery, not a promise of returns.",
+  ar: "اكتشف وقارن الأصول الرقمية المرتبطة بالمحافظ المؤسسية الكبرى والمؤشرات وتوجهات السوق. أداة بحث للاكتشاف، وليست وعدًا بأي عائد.",
+  fr: "Découvrez et comparez les actifs numériques liés aux grands portefeuilles institutionnels, aux indices et aux thèmes de marché. Un outil de recherche et de découverte, sans promesse de rendement.",
 } as const;
 const langs = ["en", "ar", "fr"] as const;
 type D = Record<string, unknown>;
@@ -27,11 +32,22 @@ describe("official name, identical in English, Arabic and French", () => {
       expect(miT(l, "authGate.body"), l).toContain(NAME);
     }
   });
-  it("the official description is used on the home section and the page, exactly, in each language", () => {
+  // HEADERS-v2: the description was rewritten in plain language (the earlier one was long and said "curated" without need). The home section
+  // text now lives in lib/i18n/parts/headersExtra.*.ts (the main dictionaries are not edited) and the page text in lib/marketIntelI18n.ts;
+  // both, and the page metadata, must still be the same sentence in each language.
+  it("the official description is used on the home section and the page, exactly, in each language", async () => {
+    const extra = { en: headersExtraEn, ar: headersExtraAr, fr: headersExtraFr } as const;
     for (const l of langs) {
-      expect(get(l, "intelSection.body"), l).toBe(DESC[l]);
+      const d = await loadDict(l);
+      expect(lookup(extra[l], "intelSection.body"), l).toBe(DESC[l]);
+      expect(makeT(d, l)("intelSection.body"), l).toBe(DESC[l]); // what the home page actually shows
       expect(miT(l, "subtitle"), l).toBe(DESC[l]);
     }
+  });
+  it("the description is short, says it is for research and discovery, and promises no returns", () => {
+    for (const l of langs) expect(DESC[l].length, l).toBeLessThan(230);
+    expect(DESC.en).toMatch(/not a promise of returns/); expect(DESC.ar).toContain("وليست وعدًا بأي عائد"); expect(DESC.fr).toContain("sans promesse de rendement");
+    for (const l of langs) expect(DESC[l]).not.toMatch(/guarantee|garantie|ضمان/i);
   });
   it("feature mentions in plans, FAQs, the Discover step and the WhatsApp bot use the new name", () => {
     for (const l of langs) {
