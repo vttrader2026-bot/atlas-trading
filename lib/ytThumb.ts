@@ -27,7 +27,7 @@ export type ThumbSpec = {
   outline: number; outlineColor: string; shadow: number; // outline px 0-12, shadow strength percent 0-100
   motif: Motif; showLogo: boolean; showUrl: boolean; url: string;
 };
-export type ThumbTemplateId = "analysis" | "bitcoin" | "ethereum" | "market" | "atlas";
+export type ThumbTemplateId = "analysis" | "bitcoin" | "ethereum" | "market" | "atlas" | "updates";
 export type ThumbTemplate = {
   id: ThumbTemplateId; name: L3; headline: L3; subtitle: L3; tag: L3;
   style: Pick<ThumbSpec, "bg1" | "bg2" | "angle" | "overlayColor" | "overlay" | "headColor" | "subColor" | "accent" | "outline" | "outlineColor" | "shadow" | "motif" | "headSize" | "subSize" | "font">;
@@ -51,6 +51,10 @@ export const THUMB_TEMPLATES: ThumbTemplate[] = [
   { id: "atlas", name: L("Atlas Trading Video", "فيديو أطلس ترايدينغ", "Vidéo Atlas Trading"),
     headline: L("Learn Crypto Trading", "تعلّم تداول العملات الرقمية", "Apprenez le trading crypto"), subtitle: L("Step-by-step on Atlas Trading", "خطوة بخطوة مع أطلس ترايدينغ", "Pas à pas avec Atlas Trading"), tag: L("TUTORIAL", "درس", "TUTO"),
     style: { ...base, bg1: "#f7c25c", bg2: "#c98f2e", angle: 160, headColor: "#0b0e11", subColor: "#2a1d05", accent: "#0b0e11", motif: "none", shadow: 0, headSize: 118 } },
+  // UPDATES-THUMB-v1: navy and gold thumbnail for ATLAS Trading update videos.
+  { id: "updates", name: L("ATLAS Updates", "تحديثات أطلس", "Nouveautés ATLAS"),
+    headline: L("What's New in ATLAS", "جديد أطلس", "Nouveautés ATLAS"), subtitle: L("Latest platform updates", "آخر تحديثات المنصة", "Dernières mises à jour de la plateforme"), tag: L("UPDATE", "تحديث", "MISE À JOUR"),
+    style: { ...base, bg1: "#031433", bg2: "#0b2a5b", angle: 140, headColor: "#ffffff", subColor: "#f2c46d", accent: "#e3a23d", motif: "candles", shadow: 50 } },
 ];
 export const templateOf = (id: ThumbTemplateId): ThumbTemplate => THUMB_TEMPLATES.find((t) => t.id === id) ?? THUMB_TEMPLATES[0];
 

@@ -1,7 +1,7 @@
 // PROJECTS-v1: turns saved project data back into editor state. Saved data is untrusted input (any JSON), so every field is checked and
 // falls back to the default; a project from an older version still opens. Pure, no React.
 import { FEATURES, FORMAT_IDS, PRESETS, defaultPhones, isHexColor, type FeatureId, type FormatId, type Lang, type PhoneAdj, type Preset, type ScreenId } from "@/lib/studio";
-import { MAX_DIM, SIZE_IDS, clampDim, clampScale, templateOf as endTemplate, END_TEMPLATES, type Align as EndAlign, type EndTemplateId, type SizeId } from "@/lib/endScreen";
+import { MAX_DIM, SIZE_IDS, cleanExpiry, clampDim, clampScale, templateOf as endTemplate, END_TEMPLATES, type Align as EndAlign, type EndTemplateId, type SizeId } from "@/lib/endScreen";
 import { FONT_IDS, THUMB_TEMPLATES, clampNum, templateOf as thumbTemplate, type FontId, type Motif, type ThumbSpec, type ThumbTemplateId, type Align as ThumbAlign } from "@/lib/ytThumb";
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -43,11 +43,11 @@ export function restorePhone(raw: unknown): PhoneState {
 // ---- End Screen ----
 export type EndState = {
   tpl: EndTemplateId; lang: Lang; size: SizeId; custom: { w: string; h: string }; edits: Record<string, { h?: string; s?: string; c?: string }>;
-  colors: { bg1: string; bg2: string; text: string; accent: string; ctaText: string }; align: EndAlign; scales: { head: number; sub: number; cta: number }; showLogo: boolean; showUrl: boolean; url: string;
+  colors: { bg1: string; bg2: string; text: string; accent: string; ctaText: string }; align: EndAlign; scales: { head: number; sub: number; cta: number }; showLogo: boolean; showUrl: boolean; url: string; expiry: string; // expiry: ISO date for the year-end template, "" = no line
 };
 export const defaultEndState = (): EndState => ({
   tpl: "watch", lang: "en", size: "story", custom: { w: "1080", h: "1080" }, edits: {}, colors: { ...endTemplate("watch").colors }, align: "center",
-  scales: { head: 100, sub: 100, cta: 100 }, showLogo: true, showUrl: true, url: "atlastrading.app",
+  scales: { head: 100, sub: 100, cta: 100 }, showLogo: true, showUrl: true, url: "atlastrading.app", expiry: "",
 });
 export function restoreEnd(raw: unknown): EndState {
   const d = rec(raw), def = defaultEndState();
@@ -62,7 +62,7 @@ export function restoreEnd(raw: unknown): EndState {
     tpl, lang: oneOf(d.lang, LANGS, "en"), size: oneOf(d.size, SIZE_IDS, "story"), custom: { w: String(clampDim(cu.w)), h: String(clampDim(cu.h)) }, edits,
     colors: { bg1: hex(c.bg1, base.bg1), bg2: hex(c.bg2, base.bg2), text: hex(c.text, base.text), accent: hex(c.accent, base.accent), ctaText: hex(c.ctaText, base.ctaText) },
     align: oneOf(d.align, ALIGNS, "center"), scales: { head: clampScale(sc.head), sub: clampScale(sc.sub), cta: clampScale(sc.cta) },
-    showLogo: bool(d.showLogo, true), showUrl: bool(d.showUrl, true), url: str(d.url, 60, def.url),
+    showLogo: bool(d.showLogo, true), showUrl: bool(d.showUrl, true), url: str(d.url, 60, def.url), expiry: cleanExpiry(d.expiry),
   };
 }
 export { MAX_DIM };

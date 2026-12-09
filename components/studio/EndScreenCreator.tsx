@@ -8,7 +8,7 @@ import { describeExportError, renderStudioPng } from "@/lib/studioExport";
 import EndScreenCanvas from "@/components/studio/EndScreenCanvas";
 import type { StudioToolHandle } from "@/components/studio/exportImage";
 import { restoreEnd } from "@/lib/studioRestore";
-import { END_SIZES, END_TEMPLATES, SIZE_IDS, clampDim, clampScale, endFileName, sizeOf, templateOf, type Align, type EndSpec, type EndTemplateId, type ImgFmt, type SizeId } from "@/lib/endScreen";
+import { END_SIZES, END_TEMPLATES, SIZE_IDS, clampDim, clampScale, endFileName, promoOf, sizeOf, templateOf, type Align, type EndSpec, type EndTemplateId, type ImgFmt, type SizeId } from "@/lib/endScreen";
 import type { L3, Lang } from "@/lib/studio";
 
 const L = (en: string, ar: string, fr: string): L3 => ({ en, ar, fr });
@@ -24,6 +24,7 @@ const UI = {
   align: L("Alignment", "المحاذاة", "Alignement"), start: L("Start", "البداية", "Début"), center: L("Center", "الوسط", "Centre"), end: L("End", "النهاية", "Fin"),
   preview: L("Preview", "معاينة", "Aperçu"), png: L("Download PNG", "تنزيل PNG", "Télécharger PNG"), jpeg: L("Download JPEG", "تنزيل JPEG", "Télécharger JPEG"),
   working: L("Working…", "جارٍ…", "En cours…"), error: L("Could not create the image. Please try again.", "تعذر إنشاء الصورة. حاول مرة أخرى.", "Impossible de créer l'image. Réessayez."),
+  expiry: L("Offer end date (optional)", "تاريخ انتهاء العرض (اختياري)", "Date de fin de l'offre (facultatif)"), expiryHint: L("Shown on the image only. It does not change the real offer.", "يظهر على الصورة فقط ولا يغيّر العرض الفعلي.", "Affiché sur l'image uniquement. Ne modifie pas l'offre réelle."),
   note: L("Files are exported at the exact pixel size shown.", "تُصدَّر الملفات بالحجم الدقيق بالبكسل المعروض.", "Les fichiers sont exportés à la taille exacte en pixels indiquée."),
 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -66,6 +67,7 @@ const EndScreenCreator = forwardRef<StudioToolHandle, { initial?: unknown }>(fun
   const [showLogo, setShowLogo] = useState(init.showLogo);
   const [showUrl, setShowUrl] = useState(init.showUrl);
   const [url, setUrl] = useState(init.url);
+  const [expiry, setExpiry] = useState(init.expiry);
   const [busy, setBusy] = useState<ImgFmt | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -77,6 +79,7 @@ const EndScreenCreator = forwardRef<StudioToolHandle, { initial?: unknown }>(fun
   const spec: EndSpec = {
     w, h, lang, headline: edits[key]?.h ?? t.headline[lang], subtitle: edits[key]?.s ?? t.subtitle[lang], cta: edits[key]?.c ?? t.cta[lang],
     url, showLogo, showUrl, ...colors, align, headScale: scales.head, subScale: scales.sub, ctaScale: scales.cta,
+    ...(tpl === "elite-year" ? { promo: promoOf(lang, expiry) } : {}),
   };
   const setEdit = (p: { h?: string; s?: string; c?: string }) => setEdits((e) => ({ ...e, [key]: { ...e[key], ...p } }));
   const pickTemplate = (id: EndTemplateId) => { setTpl(id); setColors(templateOf(id).colors); };
@@ -94,7 +97,7 @@ const EndScreenCreator = forwardRef<StudioToolHandle, { initial?: unknown }>(fun
   const maxW = ratio < 0.7 ? 340 : ratio > 1.3 ? 640 : 460;
 
   useImperativeHandle(handleRef, () => ({
-    getData: () => ({ tpl, lang, size, custom, edits, colors, align, scales, showLogo, showUrl, url }),
+    getData: () => ({ tpl, lang, size, custom, edits, colors, align, scales, showLogo, showUrl, url, expiry }),
     makeThumb: async () => {
       setExporting(true);
       try {
@@ -188,6 +191,14 @@ const EndScreenCreator = forwardRef<StudioToolHandle, { initial?: unknown }>(fun
             <label className="mt-3 block text-xs text-text-muted">{tr("subtitle")}<textarea className={`${input} mt-1 min-h-[72px]`} dir="auto" maxLength={160} value={spec.subtitle} onChange={(e) => setEdit({ s: e.target.value })} /></label>
             <label className="mt-3 block text-xs text-text-muted">{tr("cta")}<input className={`${input} mt-1`} dir="auto" maxLength={40} value={spec.cta} onChange={(e) => setEdit({ c: e.target.value })} /></label>
           </div>
+          {tpl === "elite-year" && (
+            <div data-end-expiry-field>
+              <label className="block text-xs text-text-muted">{tr("expiry")}
+                <input type="date" dir="ltr" className={`${input} mt-1 w-48`} value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+              </label>
+              <p className="mt-1 text-xs text-text-muted">{tr("expiryHint")}</p>
+            </div>
+          )}
           <div className="space-y-3">
             <label className="flex items-center gap-2 text-sm text-text-muted"><input type="checkbox" checked={showLogo} onChange={(e) => setShowLogo(e.target.checked)} className="accent-[var(--gold)]" />{tr("logo")}</label>
             <label className="flex items-center gap-2 text-sm text-text-muted"><input type="checkbox" checked={showUrl} onChange={(e) => setShowUrl(e.target.checked)} className="accent-[var(--gold)]" />{tr("showUrl")}</label>

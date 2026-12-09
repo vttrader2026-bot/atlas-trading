@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { THUMB_H, THUMB_TEMPLATES, THUMB_W, clampNum, isAllowedImage, shadowCss, templateOf, thumbFileName, MAX_IMAGE_BYTES, type ThumbSpec } from "@/lib/ytThumb";
 import YtThumbCanvas from "@/components/studio/YtThumbCanvas";
+import { initialThumbSpec, restoreThumb } from "@/lib/studioRestore";
 
 const read = (p: string) => readFileSync(p, "utf8");
 const spec = (o: Partial<ThumbSpec> = {}): ThumbSpec => {
@@ -18,9 +19,41 @@ describe("preset and templates", () => {
     expect(thumbFileName("bitcoin", "ar", "jpeg")).toBe("atlas-thumbnail-bitcoin-1280x720-ar.jpg");
     expect(thumbFileName("atlas", "en", "png")).toBe("atlas-thumbnail-atlas-1280x720-en.png");
   });
-  it("covers analysis, Bitcoin, Ethereum, market update and Atlas videos in EN/AR/FR", () => {
-    expect(THUMB_TEMPLATES.map((t) => t.id)).toEqual(["analysis", "bitcoin", "ethereum", "market", "atlas"]);
+  it("covers analysis, Bitcoin, Ethereum, market update, Atlas videos and ATLAS Updates in EN/AR/FR", () => {
+    expect(THUMB_TEMPLATES.map((t) => t.id)).toEqual(["analysis", "bitcoin", "ethereum", "market", "atlas", "updates"]);
     for (const t of THUMB_TEMPLATES) for (const l of ["en", "ar", "fr"] as const) { expect(t.headline[l].length).toBeGreaterThan(0); expect(t.subtitle[l].length).toBeGreaterThan(0); expect(t.name[l].length).toBeGreaterThan(0); }
+  });
+});
+
+describe("ATLAS Updates template (UPDATES-THUMB-v1)", () => {
+  const u = templateOf("updates");
+  it("is the sixth template, named ATLAS Updates, with EN/AR/FR headline, subtitle and tag", () => {
+    expect(THUMB_TEMPLATES).toHaveLength(6); expect(THUMB_TEMPLATES[5].id).toBe("updates"); expect(u.name.en).toBe("ATLAS Updates");
+    for (const l of ["en", "ar", "fr"] as const) for (const f of [u.headline, u.subtitle, u.tag, u.name]) expect(f[l].length).toBeGreaterThan(0);
+    expect(u.headline.ar).not.toBe(u.headline.en); expect(u.headline.fr).not.toBe(u.headline.en);
+  });
+  it("uses the navy and gold identity and keeps the other templates as they were", () => {
+    expect(u.style).toMatchObject({ bg1: "#031433", bg2: "#0b2a5b", accent: "#e3a23d", headColor: "#ffffff" });
+    expect(templateOf("bitcoin").style).toMatchObject({ bg1: "#1a0f02", bg2: "#7a3d00", accent: "#f7931a" });
+    expect(templateOf("atlas").style).toMatchObject({ bg1: "#f7c25c", bg2: "#c98f2e", motif: "none" });
+    expect(templateOf("analysis").headline.en).toBe("Where Is the Market Going?");
+  });
+  it("renders 1280x720 in each language, RTL for Arabic, with logo and URL, and exports with the usual file name", () => {
+    for (const l of ["en", "ar", "fr"] as const) {
+      const sp = { ...spec(), lang: l, headline: u.headline[l], subtitle: u.subtitle[l], tag: u.tag[l], ...u.style };
+      const out = renderToStaticMarkup(createElement(YtThumbCanvas, { spec: sp }));
+      expect(out).toContain("width:1280px"); expect(out).toContain("height:720px"); expect(out).toContain(`dir="${l === "ar" ? "rtl" : "ltr"}"`);
+      for (const s of [u.headline[l], u.subtitle[l], "/brand/icon-192.png", "atlastrading.app"]) expect(out).toContain(s.replace("'", "&#x27;"));
+    }
+    expect(thumbFileName("updates", "ar", "jpeg")).toBe("atlas-thumbnail-updates-1280x720-ar.jpg");
+  });
+  it("restores a saved Updates project, still keeps the single uploaded image, and an unknown template still falls back", () => {
+    const sp = initialThumbSpec("updates", "fr");
+    expect(sp.headline).toBe(u.headline.fr);
+    const r = restoreThumb({ tpl: "updates", spec: { ...sp, image: "data:image/png;base64,AAAA" } });
+    expect(r.tpl).toBe("updates"); expect(r.spec.image).toBe("data:image/png;base64,AAAA"); expect(r.spec.lang).toBe("fr");
+    expect(restoreThumb({ tpl: "nope", spec: {} }).tpl).toBe("analysis");
+    expect(Object.keys(r.spec).sort()).toEqual(Object.keys(initialThumbSpec("analysis", "en")).sort());
   });
 });
 

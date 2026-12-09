@@ -32,8 +32,8 @@ export default function Home() {
       <section className="relative">
         <div aria-hidden className="home-grid absolute inset-x-0 top-0 h-[34rem] pointer-events-none" />
         <div className="relative max-w-6xl mx-auto px-6 pt-12 sm:pt-16 lg:pt-8 pb-16 sm:pb-24">
-          <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-14 lg:gap-12 items-center">
-            <div>
+          <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-14 lg:gap-12 lg:items-start">
+            <div className="lg:pt-6">
               <span className="home-rise inline-flex items-center gap-2 text-label px-3 py-1.5 rounded-full border border-line bg-surface/70">
                 <span className="w-1.5 h-1.5 rounded-full bg-bull animate-pulse" />
                 <span className="magic-shiny-text">{t("homeV2.hero.eyebrow")}</span>

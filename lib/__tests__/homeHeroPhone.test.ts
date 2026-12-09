@@ -49,6 +49,19 @@ describe("hero placement", () => {
     expect(phone).toBeGreaterThan(cta);
     expect(page).toContain("lg:grid-cols-[1.05fr_0.95fr]");
   });
+  it("HERO-SPACING-v1: the hero columns are top-aligned on desktop only, and the mobile and tablet classes are unchanged", () => {
+    const grid = page.match(/<div className="grid grid-cols-1 lg:grid-cols-\[1\.05fr_0\.95fr\][^"]*">/)?.[0] ?? "";
+    expect(grid).toBe('<div className="grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-14 lg:gap-12 lg:items-start">');
+    expect(grid).not.toMatch(/(^|\s)items-center/); // no centering below 1024px, where there is a single column
+    expect(page).toMatch(/lg:items-start">\r?\n\s*<div className="lg:pt-6">\r?\n\s*<span className="home-rise inline-flex/);
+    expect(page).toContain('<div className="relative max-w-6xl mx-auto px-6 pt-12 sm:pt-16 lg:pt-8 pb-16 sm:pb-24">'); // hero padding untouched
+    expect(page).toContain("<HeroWalkthrough />");
+  });
+  it("HERO-SPACING-v1: the separate Live Market section and the other sections keep their frame", () => {
+    expect(page).toContain('<HomeSection eyebrow={t("homeV2.market.eyebrow")}');
+    expect(read("components/home/HomeSection.tsx")).toContain('className="max-w-6xl mx-auto px-6 pb-20 sm:pb-28"');
+    expect(page.match(/<HomeSection /g)?.length).toBe(6);
+  });
   it("existing homepage content, links and sections are kept", () => {
     for (const s of ['href="/radar"', 'href="/sign-up"', 'href="/analyzer"', "<MarketStrip", "<ProductShowcase", "<InvestorSection", "<CommunitySection", 'href="/elite"']) expect(page, s).toContain(s);
   });
