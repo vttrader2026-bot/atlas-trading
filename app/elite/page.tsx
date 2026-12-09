@@ -276,7 +276,6 @@ function ElitePageInner() {
           <div className="text-2xl font-bold mt-1">$0</div>
           <ul className="mt-3 text-sm text-text-muted space-y-1.5 ps-5 list-disc">
             <li>{t("eliteCompare.freeSignals")}</li>
-            <li>{t("eliteCompare.freeIdeas")}</li>
             <li>{t("eliteCompare.freeAlerts")}</li>
             <li>{f("eliteCompare.freeAnalyzer", { n: String(PLAN_LIMITS.free.analyzerPerDay) })}</li>
             <li>{f("eliteCompare.freeWatchlist", { n: String(PLAN_LIMITS.free.watchlistItems) })}</li>
@@ -297,7 +296,7 @@ function ElitePageInner() {
           <p className="mt-3 text-sm font-medium">{t("eliteCompare.everythingFree")}</p>
           <div className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2">
             {([
-              ["eliteSection.g1", [t("eliteCompare.spot"), t("eliteCompare.ideas")]],
+              ["eliteSection.g1", [t("eliteCompare.spot")]],
               ["eliteSection.g2", [f("eliteCompare.plans", { n: String(PLAN_LIMITS.elite.activeTradePlans), free: String(PLAN_LIMITS.free.activeTradePlans) }), t("eliteCompare.confirm"), t("eliteCompare.track"), t("eliteCompare.manage"), t("eliteCompare.alerts")]],
               ["eliteSection.g3", [f("eliteCompare.analyzer", { n: String(PLAN_LIMITS.elite.analyzerPerDay), free: String(PLAN_LIMITS.free.analyzerPerDay) }), f("eliteCompare.watchlist", { n: String(PLAN_LIMITS.elite.watchlistItems), free: String(PLAN_LIMITS.free.watchlistItems) }), f("eliteCompare.dca", { n: String(PLAN_LIMITS.elite.activeDcaPlans), free: String(PLAN_LIMITS.free.activeDcaPlans) })]],
               ["eliteSection.g4", [t("eliteCompare.telegram"), t("eliteCompare.updates"), t("eliteSection.f9")]],

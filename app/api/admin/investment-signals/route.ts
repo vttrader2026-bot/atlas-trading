@@ -5,12 +5,14 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { auditLog, needsConfirm, noStore, readBody, requireOwner } from "@/lib/adminAuth";
 import { parseTier } from "@/lib/adminSignals";
-import { INVESTMENT_KEY, INVESTMENT_MAX, hasOpenInvestment, newInvestmentSignal, parseInvestmentFields, type InvestmentSignal } from "@/lib/investmentSignal";
+import { INVESTMENT_KEY, INVESTMENT_MAX, INVESTMENT_SIGNALS_VISIBLE, hasOpenInvestment, newInvestmentSignal, parseInvestmentFields, type InvestmentSignal } from "@/lib/investmentSignal";
 import { getRedis } from "@/lib/userStore";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  // INVEST-HIDE-v1: publishing is switched off while the feature is hidden (nothing is read or written).
+  if (!INVESTMENT_SIGNALS_VISIBLE) return NextResponse.json({ error: "Not found" }, { status: 404, headers: noStore });
   const owner = await requireOwner(req);
   if (owner instanceof NextResponse) return owner;
   const body = await readBody(req);

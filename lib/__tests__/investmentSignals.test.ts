@@ -14,6 +14,9 @@ vi.mock("@clerk/nextjs/server", () => ({
   auth: async () => ({ userId: h.userId }),
   clerkClient: async () => ({ users: { getUser: async () => ({ privateMetadata: h.meta }) } }),
 }));
+// INVEST-HIDE-v1: this file tests the preserved backend as it behaves when the feature is restored, so the visibility switch is forced on here.
+// The hidden behaviour (the real default) is tested in investmentHidden.test.ts.
+vi.mock("@/lib/investmentSignal", async (orig) => ({ ...(await orig<typeof import("@/lib/investmentSignal")>()), INVESTMENT_SIGNALS_VISIBLE: true }));
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 vi.mock("@upstash/redis", () => ({
   Redis: class {
@@ -256,7 +259,7 @@ describe("sharing an Investor plan publishes only public-safe data", () => {
   });
   it("the Share button is owner-only in the UI and never writes the plan", () => {
     const page = src("app/investor/page.tsx");
-    expect(page).toContain("onShare={isOwner ?");
+    expect(page).toContain("onShare={INVESTMENT_SIGNALS_VISIBLE && isOwner ?");
     const dca = src("components/investor/Dca.tsx");
     expect(dca).toContain("onClick={() => onShare(plan)}");
   });

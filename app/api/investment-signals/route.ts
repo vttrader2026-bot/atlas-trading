@@ -4,7 +4,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { isOwnerId } from "@/lib/adminAuth";
-import { INVESTMENT_KEY, INVESTMENT_MAX, investmentsForViewer, type InvestmentSignal } from "@/lib/investmentSignal";
+import { INVESTMENT_KEY, INVESTMENT_MAX, INVESTMENT_SIGNALS_VISIBLE, investmentsForViewer, type InvestmentSignal } from "@/lib/investmentSignal";
 import { getUserPlan } from "@/lib/plan";
 import { getRedis } from "@/lib/userStore";
 
@@ -14,6 +14,8 @@ const noStore = { "Cache-Control": "no-store" } as const;
 export async function GET() {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: noStore });
+  // INVEST-HIDE-v1: hidden feature: same response shape, no Redis read, so no stored idea can reach a member.
+  if (!INVESTMENT_SIGNALS_VISIBLE) return NextResponse.json({ investments: [], locked: [] }, { headers: noStore });
   const redis = getRedis();
   if (!redis) return NextResponse.json({ investments: [], locked: [] }, { status: 500, headers: noStore });
   try {

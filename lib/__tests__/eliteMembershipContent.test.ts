@@ -68,7 +68,8 @@ describe("the same content is shown everywhere the plan is presented", () => {
   it("the /elite page keeps the shared heading, subtitle, group titles and price, and lists the verified benefits from eliteCompare (ELITE-COMPARE-v1)", () => {
     const s = src("app/elite/page.tsx");
     for (const k of ["heading", "subtitle", "g1", "g2", "g3", "g4", "f9", "perMonth"]) expect(s, `elite ${k}`).toContain(`eliteSection.${k}`);
-    for (const k of ["spot", "ideas", "plans", "confirm", "track", "manage", "alerts", "analyzer", "watchlist", "dca", "telegram", "updates"]) expect(s, `elite ${k}`).toContain(`eliteCompare.${k}`);
+    // INVEST-HIDE-v1: "ideas" (Investment Ideas) is no longer listed; its copy is kept in the dictionaries.
+    for (const k of ["spot", "plans", "confirm", "track", "manage", "alerts", "analyzer", "watchlist", "dca", "telegram", "updates"]) expect(s, `elite ${k}`).toContain(`eliteCompare.${k}`);
   });
   it("the footer, FAQ and promo notification use the same description", () => {
     for (const l of ["en", "ar", "fr"] as const) expect((dictionaries[l].footer as unknown as Dict).eliteTagline).toBe(sec(l).subtitle);

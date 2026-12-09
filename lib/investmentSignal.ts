@@ -8,6 +8,12 @@ import type { SignalTier } from "@/lib/tradeFeed";
 
 export const INVESTMENT_KEY = "atlas:investment-signals";
 export const INVESTMENT_MAX = 50;
+/**
+ * INVEST-HIDE-v1: Investment Signals are hidden from members and the owner UI. The records in INVESTMENT_KEY, the admin
+ * status / delete routes and all copy are kept so the feature can be restored by setting this to true. While false, the
+ * member GET returns empty lists WITHOUT reading Redis and the publish POST returns 404. Nothing is deleted or migrated.
+ */
+export const INVESTMENT_SIGNALS_VISIBLE = false;
 export const HORIZON_MIN = 6;
 export const HORIZON_MAX = 36;
 

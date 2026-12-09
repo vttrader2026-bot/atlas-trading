@@ -15,7 +15,7 @@ import { SignalActions } from "@/components/tradefeed/SignalActions";
 import OwnerSignalControls from "@/components/tradefeed/OwnerSignalControls";
 import { InvestmentSignalCard, LockedInvestmentCard } from "@/components/tradefeed/InvestmentSignalCard";
 import ShareInvestmentDialog from "@/components/investor/ShareInvestmentDialog";
-import type { InvestmentSignal, LockedInvestment } from "@/lib/investmentSignal";
+import { INVESTMENT_SIGNALS_VISIBLE, type InvestmentSignal, type LockedInvestment } from "@/lib/investmentSignal";
 import { useIsOwner } from "@/lib/useIsOwner";
 import { loadTrades } from "@/lib/journal";
 import { loadDraft } from "@/lib/tradePlan";
@@ -143,7 +143,7 @@ export default function TradeFeedPage() {
   }, []);
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn) return;
+    if (!INVESTMENT_SIGNALS_VISIBLE || !isLoaded || !isSignedIn) return; // INVEST-HIDE-v1
     let cancelled = false;
     fetch("/api/investment-signals", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -232,7 +232,7 @@ export default function TradeFeedPage() {
           )
         }
       />
-      {isOwner && <button type="button" data-new-investment-signal onClick={() => setShareOpen(true)} className="btn-secondary mt-4">{t("investSignal.newSignal")}</button>}
+      {INVESTMENT_SIGNALS_VISIBLE && isOwner && <button type="button" data-new-investment-signal onClick={() => setShareOpen(true)} className="btn-secondary mt-4">{t("investSignal.newSignal")}</button>}
 
       {isLoaded && !isSignedIn && (
         <div className="mt-6 rounded-2xl border border-line bg-surface p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -288,7 +288,7 @@ export default function TradeFeedPage() {
         )}
       </div>
 
-      {(investments.length > 0 || investLocked.length > 0) && trades && trades.length + locked.length > 0 && (
+      {INVESTMENT_SIGNALS_VISIBLE && (investments.length > 0 || investLocked.length > 0) && trades && trades.length + locked.length > 0 && (
         <h2 className="mt-6 text-lg font-semibold">{t("investSignal.sectionSwing")}</h2>
       )}
       <div className="mt-4 grid sm:grid-cols-2 gap-4">
@@ -335,7 +335,7 @@ export default function TradeFeedPage() {
         })}
       </div>
 
-      {(investments.length > 0 || investLocked.length > 0) && (
+      {INVESTMENT_SIGNALS_VISIBLE && (investments.length > 0 || investLocked.length > 0) && (
         <section aria-label={t("investSignal.sectionInvest")} data-investment-section>
           <h2 className="mt-10 text-lg font-semibold">{t("investSignal.sectionInvest")}</h2>
           <div className="mt-4 grid sm:grid-cols-2 gap-4">
@@ -357,7 +357,7 @@ export default function TradeFeedPage() {
           </div>
         </section>
       )}
-      {shareOpen && (
+      {INVESTMENT_SIGNALS_VISIBLE && shareOpen && (
         <ShareInvestmentDialog
           onClose={() => setShareOpen(false)}
           onDone={(s) => { setInvestments((prev) => [s, ...prev]); setNotice(t("investSignal.published")); }}

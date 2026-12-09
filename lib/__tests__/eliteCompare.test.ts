@@ -40,6 +40,7 @@ describe("copy (EN / AR / FR)", () => {
   it("says what is verified: previews, full access, alerts, Telegram, Institutional Radar needs an account", () => {
     const e = eliteCompareEn;
     expect(e.freeSignals).toMatch(/Free signals/); expect(e.freeSignals).toMatch(/locked previews of open ELITE signals/);
+    // INVEST-HIDE-v1: the idea copy is kept in the dictionaries for a later restore, but the page no longer shows it (investmentHidden.test.ts).
     expect(e.freeIdeas).toMatch(/locked previews of ELITE ideas/);
     expect(e.spot).toMatch(/full access to open ELITE signals/); expect(e.ideas).toMatch(/full access to ELITE ideas/);
     expect(e.alerts).toMatch(/TP, SL and closure/); expect(e.alerts).toMatch(/Free signals/); expect(e.freeAlerts).toMatch(/Free signals/);

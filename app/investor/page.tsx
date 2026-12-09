@@ -7,7 +7,7 @@ import { useLiveTickers } from "@/lib/useLiveTickers";
 import { resolvePrices, summarize } from "@/lib/investor/calc";
 import type { InvestorDoc } from "@/lib/investor/model";
 import { isSupportedTicker } from "@/lib/investor/assets";
-import { planToInvestmentDraft } from "@/lib/investmentSignal";
+import { INVESTMENT_SIGNALS_VISIBLE, planToInvestmentDraft } from "@/lib/investmentSignal";
 import ShareInvestmentDialog from "@/components/investor/ShareInvestmentDialog";
 import { useIsOwner } from "@/lib/useIsOwner";
 import { useInvestor, type CommitResult } from "@/components/investor/useInvestor";
@@ -103,13 +103,13 @@ export default function InvestorPage() {
       <div id="inv-panel" role="tabpanel" aria-labelledby={`inv-tab-${tab}`} className="mt-3">
         {tab === "Dashboard" && <Dashboard s={summary} doc={doc} run={run} onSell={(asset, price) => setSell({ asset, price })} />}
         {tab === "Ledger" && <Ledger doc={doc} run={run} draft={draft} clearDraft={() => setDraft(null)} livePrice={(a) => prices[a]?.price ?? null} />}
-        {tab === "Dca" && <Dca doc={doc} prices={prices} run={run} limit={dcaLimit} active={dcaActive} startAsset={planAsset} onShare={isOwner ? (p) => setShare(planToInvestmentDraft(p)) : undefined} onRecord={(d) => { setDraft(d); setTab("Ledger"); }} />}
+        {tab === "Dca" && <Dca doc={doc} prices={prices} run={run} limit={dcaLimit} active={dcaActive} startAsset={planAsset} onShare={INVESTMENT_SIGNALS_VISIBLE && isOwner ? (p) => setShare(planToInvestmentDraft(p)) : undefined} onRecord={(d) => { setDraft(d); setTab("Ledger"); }} />}
         {tab === "Risk" && <Risk holdings={summary.holdings} />}
         {tab === "Performance" && <Performance doc={doc} s={summary} />}
       </div>
 
       {shared && <p role="status" className="mt-3 text-sm text-bull">{t("investSignal.published")}</p>}
-      {share && <ShareInvestmentDialog initial={share} onClose={() => setShare(null)} onDone={() => setShared(true)} />}
+      {INVESTMENT_SIGNALS_VISIBLE && share && <ShareInvestmentDialog initial={share} onClose={() => setShare(null)} onDone={() => setShared(true)} />}
 
       {sell && (
         <div role="dialog" aria-modal="true" aria-label={t("investor.addSale")} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 sm:p-8"
