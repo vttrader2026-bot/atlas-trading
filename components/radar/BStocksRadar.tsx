@@ -8,6 +8,7 @@ import { formatCompact, formatPrice } from "@/lib/binance";
 import { useLiveStatus, useLiveTickers, useTickerMeta } from "@/lib/useLiveTickers";
 import { useLanguage } from "@/lib/i18n";
 import { ChangePill } from "@/components/market/MarketBits";
+import { BStockCompanyLogo } from "@/components/radar/BStockCompanyLogo";
 import { getSpotTradingSymbols } from "@/lib/binance";
 import { bstockChartHref, bstockChartable } from "@/lib/bstocksChart";
 import { BSTOCK_FILTERS, applyBStockFilter, bstockAriaSort, bstockFilterCounts, highVolumeThreshold, nextBStockSort } from "@/lib/bstocksFilter";
@@ -145,7 +146,7 @@ export function BStocksMobileList({ t, rows, inactive, stale, chartable = () => 
         const href = chartable(r) ? bstockChartHref(r.symbol) : null;
         const body = (
           <>
-            <span aria-hidden="true" dir="ltr" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-raised font-data text-xs font-bold text-text-muted">{r.code.slice(0, 3)}</span>
+            <BStockCompanyLogo ticker={r.underlying} code={r.code} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-data" dir="ltr">
@@ -375,8 +376,13 @@ export default function BStocksRadar() {
                           )}
                         </td>
                         <td className="mkt-td">
-                          <span className="text-base">{r.name ?? "—"}</span>
-                          {r.underlying && <span className="ms-2 inline-block"><span className="font-data text-xs text-text-muted" dir="ltr">{r.underlying}</span></span>}
+                          <div className="flex min-w-0 items-center gap-3">
+                            <BStockCompanyLogo ticker={r.underlying} code={r.code} size="sm" />
+                            <div className="min-w-0">
+                              <span className="text-base">{r.name ?? "—"}</span>
+                              {r.underlying && <span className="ms-2 inline-block"><span className="font-data text-xs text-text-muted" dir="ltr">{r.underlying}</span></span>}
+                            </div>
+                          </div>
                         </td>
                         <td className="mkt-td font-data text-end text-base font-medium" dir="ltr">{r.price === null ? <span className="text-text-muted" title={t("bstocks.noPrice")}>—</span> : price(r.price)}{inactive(r) && <span data-inactive className="block text-[11px] font-normal text-text-muted" dir="auto">{t("bstocks.status.inactive")}</span>}</td>
                         <td className="mkt-td text-end"><ChangePill value={r.change} /></td>

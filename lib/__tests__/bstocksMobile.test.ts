@@ -35,10 +35,11 @@ describe("mobile list structure (same pattern as Crypto Radar)", () => {
     expect((h.match(/data-bstock-row/g) ?? []).length).toBe(ROWS.length);
     expect(h).toContain("data-bstocks-cards");
   });
-  it("uses a 40px local initials circle and requests nothing external", () => {
+  it("shows company logos and keeps initials as the fallback", () => {
     expect(h).toContain("h-10 w-10");
-    expect(h).toContain(">TSL<");
-    expect(h).not.toMatch(/<img|https?:\/\/|url\(/);
+    expect(h).toContain("https://logoapi.sh/ticker/TSLA.svg?fallback=none");
+    expect(h).toMatch(/<img[^>]+logoapi\.sh\/ticker\/TSLA\.svg/);
+    expect(h).toContain(">NOP<");
     expect(listSrc).not.toContain("CoinLogo");
   });
   it("shows line 1 (code, underlying, price), line 2 (company, change) and line 3 (volume, high, low)", () => {
@@ -108,7 +109,7 @@ describe("desktop table and the rest of the page are unchanged", () => {
     // Stage 2 made the Token cell a chart link and Stage 3 made the headers sort buttons: everything else in the table is pinned.
     const rest = table.replace(/<thead[\s\S]*?<\/thead>/, "<THEAD/>").replace(/<td className="mkt-td font-data font-semibold" dir="ltr">[\s\S]*?<\/td>/, "<TOKEN/>");
     expect(rest).toContain("<TOKEN/>");
-    expect(createHash("sha256").update(rest).digest("hex")).toBe("06a5bf45135f8d6e3b8de44ac84d81ff987713fa1e07a8eda29def19aa19290e");
+    expect(createHash("sha256").update(rest).digest("hex")).toBe("b9ab7b2f648e78cadf908b17377362846766fe62cbfed54e6b2bfaf9d7401557");
     expect((table.match(/<th /g) ?? []).length).toBe(7);
     expect(radar).toMatch(/panel mt-4 hidden overflow-x-auto md:block/);
     expect(radar).toContain("data-bstocks-table");
