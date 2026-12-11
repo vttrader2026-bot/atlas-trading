@@ -228,6 +228,8 @@ export default function Nav() {
       : "border-gold/40 bg-gold/10 text-gold hover:bg-gold/15"
   }`;
 
+  // NotificationBell is NOT part of `controls`: it is mounted once, in the header row (see below), so signed-in
+  // users never get two live instances (one hidden by CSS at each breakpoint).
   const controls = (
     <>
       {isLoaded && !isSignedIn && (
@@ -240,7 +242,6 @@ export default function Nav() {
       )}
       {isLoaded && isSignedIn && (
         <>
-          <NotificationBell />
           <Link
             href="/account"
             className="shrink-0 px-2 py-1 text-xs text-text-muted hover:text-text transition-colors"
@@ -288,10 +289,19 @@ export default function Nav() {
           )}
         </nav>
 
-        <div className="hidden sm:flex items-center gap-2 shrink-0 ms-auto">{controls}</div>
+        {/* Single NotificationBell for signed-in users. It sits directly before whichever right-hand cluster is
+            visible: on mobile it takes the auto margin (pushing itself + the mobile cluster to the right edge,
+            -me-0.5 keeps the original 6px gap to the cluster); from sm up it is the first item of the desktop
+            controls (8px gap, same as before). */}
+        {signedIn && (
+          <div className="flex shrink-0 items-center ms-auto -me-0.5 sm:ms-auto sm:me-0">
+            <NotificationBell />
+          </div>
+        )}
 
-        <div className="flex shrink-0 sm:hidden items-center gap-1.5 ms-auto">
-          {isLoaded && isSignedIn && <NotificationBell />}
+        <div className={`hidden sm:flex items-center gap-2 shrink-0 ${!signedIn ? "ms-auto" : ""}`}>{controls}</div>
+
+        <div className={`flex shrink-0 sm:hidden items-center gap-1.5 ${signedIn ? "" : "ms-auto"}`}>
           <LanguageSelect />
           <ThemeToggle />
           <button

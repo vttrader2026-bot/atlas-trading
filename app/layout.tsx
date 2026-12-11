@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import Nav from "@/components/Nav";
 import IndependenceDay from "@/components/IndependenceDay";
 import JournalSync from "@/components/JournalSync";
@@ -10,13 +11,10 @@ import RegisterServiceWorker from "@/components/RegisterServiceWorker";
 import SplashDone from "@/components/SplashDone";
 import { InstallProvider } from "@/components/InstallApp";
 import { LanguageProvider } from "@/lib/i18n";
-import { LANG_BOOT_SCRIPT } from "@/lib/i18n/boot";
 import { SPLASH_CSS } from "@/lib/splash";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 
-// Self-hosted (app/fonts, see README there): the build must not depend on Google Fonts being reachable. Same families, variable
-// weight ranges, subsets and CSS variable names as the former Google Fonts setup.
 const inter = localFont({
   src: "./fonts/inter-latin-wght-normal.woff2",
   weight: "100 900",
@@ -101,41 +99,49 @@ export const viewport: Viewport = {
   ],
 };
 
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    // suppressHydrationWarning: the boot script below may already have set lang/dir for a saved Arabic/French (before first paint).
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* ATLAS-SPLASH-v1: mobile launch splash, pure CSS from the first paint (lib/splash.ts). Visual only; ended by <SplashDone />. */}
         <style dangerouslySetInnerHTML={{ __html: SPLASH_CSS }} />
-        {/* PERF-3: runs before the first paint; sets lang/dir from the saved language and holds the page back until it is loaded. */}
-        <script dangerouslySetInnerHTML={{ __html: LANG_BOOT_SCRIPT }} />
       </head>
+
       <body
         className={`${inter.variable} ${sora.variable} ${jetbrainsMono.variable} antialiased`}
       >
-        <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up" signInFallbackRedirectUrl="/workflow" signUpFallbackRedirectUrl="/workflow">
-        <LanguageProvider>
-          <RegisterServiceWorker />
-          <SplashDone />
-          <InstallProvider>
-            <IndependenceDay />
-            <Nav />
-            <JournalSync />
-            <div className="lg:flex">
-              <QuickNav />
-              <div className="min-w-0 flex-1">{children}</div>
-            </div>
-            <Footer />
-            <QuickNavSpacer />
-            <LazyGlobals />
-          </InstallProvider>
-        </LanguageProvider>
-      </ClerkProvider>
+        <ClerkProvider
+          signInUrl="/sign-in"
+          signUpUrl="/sign-up"
+          signInFallbackRedirectUrl="/workflow"
+          signUpFallbackRedirectUrl="/workflow"
+        >
+          <LanguageProvider>
+            <RegisterServiceWorker />
+            <SplashDone />
+            <InstallProvider>
+              <IndependenceDay />
+              <Nav />
+              <JournalSync />
+              <div className="lg:flex">
+                <QuickNav />
+                <div className="min-w-0 flex-1">{children}</div>
+              </div>
+              <Footer />
+              <QuickNavSpacer />
+              <LazyGlobals />
+            </InstallProvider>
+          </LanguageProvider>
+        </ClerkProvider>
+
+        <Script
+          src="/atlas-language-boot.js"
+          strategy="beforeInteractive"
+        />
       </body>
     </html>
   );
