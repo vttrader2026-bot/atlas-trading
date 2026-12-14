@@ -159,19 +159,18 @@ describe("the bell's new-video count (members only, no push)", () => {
 
 describe("the bell", () => {
   const bell = (count: number, latestId: string | null = null) => renderToStaticMarkup(createElement(NotificationBellView, { count, latestId }));
-  it("with nothing new it still opens Notification Settings and shows no badge", () => {
+  it("with nothing new it opens the notification inbox and shows no badge", () => {
     const m = bell(0);
-    expect(m).toContain('href="/account#notifications"');
+    expect(m).toContain('href="/notifications"');
     expect(m).not.toContain("data-new-videos");
   });
-  it("one new video: badge 1 and a link straight to that video; several: the library; 10+ shows 9+", () => {
+  it("one new video: badge 1 and its label (the inbox links straight to it); several: the count; 10+ shows 9+", () => {
     const one = bell(1, "abcdefghijk");
-    expect(one).toContain('href="/videos/abcdefghijk"');
+    expect(one).toContain('href="/notifications"');
     expect(one).toContain('data-new-videos="1"');
     expect(one).toContain(">1</span>");
     expect(one).toContain(`aria-label="${CHROME.bellOne.en}"`);
     const many = bell(3, "abcdefghijk");
-    expect(many).toContain('href="/videos"');
     expect(many).toContain("3 new videos");
     expect(bell(12, "abcdefghijk")).toContain(">9+</span>");
   });

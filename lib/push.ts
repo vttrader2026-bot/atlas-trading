@@ -179,32 +179,85 @@ export const DEFAULT_PUSH_TTL = 60 * 60;
 /** TP/SL alerts stay deliverable for 12 hours, so a phone that was off or offline still gets them. */
 export const TP_SL_PUSH_TTL = 12 * 60 * 60;
 
-export async function sendToUser(userId: string, build: (lang: Lang) => Payload, ttl: number = DEFAULT_PUSH_TTL): Promise<number> {
+/**
+ * VAPID-READY-v1: checks the Web Push configuration WITHOUT sending anything. A campaign calls this before it touches a single
+ * recipient, so a missing or invalid key is reported once, clearly, instead of every member "failing". Never exposes the key values.
+ */
+export function vapidStatus(): { ok: true } | { ok: false; reason: string } {
+  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const priv = process.env.VAPID_PRIVATE_KEY;
+  const subject = process.env.VAPID_SUBJECT;
+  const missing = [!pub && "NEXT_PUBLIC_VAPID_PUBLIC_KEY", !priv && "VAPID_PRIVATE_KEY", !subject && "VAPID_SUBJECT"].filter(Boolean);
+  if (missing.length) return { ok: false, reason: `Push is not configured: missing ${missing.join(", ")}.` };
+  try {
+    webpush.setVapidDetails(subject as string, pub as string, priv as string);
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: "Push is not configured correctly: the VAPID keys or VAPID_SUBJECT are invalid." };
+  }
+}
+
+/** Per-device result of one send: "ok" = accepted; "rejected" = the push service answered with an error or nothing was sent (safe to retry); "unknown" = timed out / connection lost after sending began (it MAY have been delivered). */
+export type SendResult = "ok" | "rejected" | "unknown";
+export type SendDetail = { devices: number; delivered: number; rejected: number; unknown: number };
+
+const NOT_SENT_CODES = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED"]);
+
+/** A status code means the push service ANSWERED (an error); DNS / refused-connection errors mean nothing was sent. Anything else is ambiguous. */
+function classifySendError(err: unknown): SendResult {
+  const e = err as { statusCode?: unknown; code?: unknown };
+  if (typeof e?.statusCode === "number") return "rejected";
+  if (typeof e?.code === "string" && NOT_SENT_CODES.has(e.code)) return "rejected";
+  return "unknown";
+}
+
+/**
+ * Like sendToUser but reports what happened per device and can bound every send with `timeoutMs` (a real timer around the request,
+ * so a hung push endpoint cannot hold the caller). A send that times out is "unknown": it may have been delivered, so callers must not retry it.
+ */
+export async function sendToUserDetailed(userId: string, build: (lang: Lang) => Payload, ttl: number = DEFAULT_PUSH_TTL, opts: { timeoutMs?: number } = {}): Promise<SendDetail> {
+  const out: SendDetail = { devices: 0, delivered: 0, rejected: 0, unknown: 0 };
   const redis = getRedis();
-  if (!redis || !configure()) return 0;
+  if (!redis || !configure()) return out;
   const subs = await redis.hgetall<Record<string, StoredSub>>(subsKey(userId));
-  if (!subs) return 0;
-  let delivered = 0;
+  if (!subs) return out;
+  out.devices = Object.keys(subs).length;
   await Promise.allSettled(
     Object.entries(subs).map(async ([field, sub]) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        await webpush.sendNotification(
+        const send = webpush.sendNotification(
           { endpoint: sub.endpoint, keys: sub.keys },
           JSON.stringify(withLocale(build(normalizeLang(sub.lang)), normalizeLang(sub.lang))),
-          { TTL: ttl },
+          opts.timeoutMs ? { TTL: ttl, timeout: opts.timeoutMs } : { TTL: ttl },
         );
-        delivered++;
+        if (opts.timeoutMs) {
+          const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(Object.assign(new Error("push send timed out"), { code: "PUSH_TIMEOUT" })), opts.timeoutMs); });
+          send.catch(() => undefined); // a send that finishes after the timeout must not become an unhandled rejection
+          await Promise.race([send, timeout]);
+        } else {
+          await send;
+        }
+        out.delivered++;
       } catch (err) {
         const code = (err as { statusCode?: number }).statusCode;
         if (code === 404 || code === 410) {
+          out.rejected++;
           await redis.hdel(subsKey(userId), field);
         } else {
-          console.error("push: send failed", code);
+          console.error("push: send failed", code ?? (err as { code?: unknown }).code);
+          if (classifySendError(err) === "rejected") out.rejected++; else out.unknown++;
         }
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }),
   );
-  return delivered;
+  return out;
+}
+
+export async function sendToUser(userId: string, build: (lang: Lang) => Payload, ttl: number = DEFAULT_PUSH_TTL): Promise<number> {
+  return (await sendToUserDetailed(userId, build, ttl)).delivered;
 }
 
 export async function notifyTradeSubscribers(trade: PublishedTrade): Promise<void> {

@@ -132,20 +132,21 @@ describe("GET /api/me/dca-due", () => {
 
 describe("the bell", () => {
   const bell = (count: number, latestId: string | null, dueCount?: number) => renderToStaticMarkup(createElement(NotificationBellView, { count, latestId, dueCount }));
-  it("is unchanged when nothing is due (video behaviour as before)", () => {
-    expect(bell(0, null)).toContain('href="/account#notifications"');
-    expect(bell(1, "abcdefghijk")).toContain('href="/videos/abcdefghijk"');
-    expect(bell(3, "abcdefghijk")).toContain('href="/videos"');
+  it("always opens the notification inbox; the video count and label are unchanged when nothing is due (NOTIFY-CENTER-v2)", () => {
+    expect(bell(0, null)).toContain('href="/notifications"');
+    expect(bell(1, "abcdefghijk")).toContain('href="/notifications"');
+    expect(bell(1, "abcdefghijk")).toContain('data-new-videos="1"');
+    expect(bell(3, "abcdefghijk")).toContain("3 new videos");
     expect(bell(3, "abcdefghijk", 0)).not.toContain("data-dca-due");
   });
-  it("with only DCA purchases due: badge, label and link to /investor", () => {
+  it("with only DCA purchases due: badge and label, opening the inbox (which lists the reminder and links to /investor)", () => {
     const one = bell(0, null, 1);
-    expect(one).toContain('href="/investor"'); expect(one).toContain('data-dca-due="1"'); expect(one).toContain('aria-label="1 DCA purchase due"'); expect(one).toContain(">1</span>");
+    expect(one).toContain('href="/notifications"'); expect(one).toContain('data-dca-due="1"'); expect(one).toContain('aria-label="1 DCA purchase due"'); expect(one).toContain(">1</span>");
     expect(bell(0, null, 4)).toContain("4 DCA purchases due");
   });
-  it("with both videos and DCA due: links to /investor, one combined badge and label", () => {
+  it("with both videos and DCA due: one combined badge and label", () => {
     const m = bell(2, "abcdefghijk", 3);
-    expect(m).toContain('href="/investor"'); expect(m).toContain('data-new-videos="2"'); expect(m).toContain('data-dca-due="3"');
+    expect(m).toContain('href="/notifications"'); expect(m).toContain('data-new-videos="2"'); expect(m).toContain('data-dca-due="3"');
     expect(m).toContain("2 new videos · 3 DCA purchases due"); expect(m).toContain(">5</span>");
     expect(bell(8, null, 5)).toContain(">9+</span>");
   });
@@ -153,11 +154,15 @@ describe("the bell", () => {
     h.lang = "fr"; expect(bell(0, null, 2)).toContain("2 achats DCA à effectuer");
     h.lang = "ar"; expect(bell(0, null, 2)).toContain("2 عمليات شراء DCA مستحقة");
   });
-  it("only reads: the bell fetches /api/me/dca-due with GET and never writes", () => {
+  it("only reads: the bell gets the DCA count from the one /api/me/bell request and never writes or records a purchase", () => {
     const src = readFileSync("components/NotificationBell.tsx", "utf8");
-    expect(src).toContain('fetch("/api/me/dca-due", { cache: "no-store" })');
-    expect(src).not.toMatch(/dca-due[^)]*method/);
-    expect(src).not.toMatch(/api\/me\/investor/);
+    expect(readFileSync("lib/bellSummary.ts", "utf8")).toContain('fetch("/api/me/bell", { cache: "no-store" })');
+    expect(src).not.toMatch(/api\/me\/(dca-due|investor)/);
+    // the server side mirrors the dca-due route and only reads
+    const data = readFileSync("lib/bellData.ts", "utf8");
+    expect(data).toContain("dueDcaDetails(parsed.doc, utcToday())");
+    expect(data).not.toMatch(/redis\.(set|del|hset|sadd|lpush|eval|expire)/);
+    expect(readFileSync("app/api/me/bell/route.ts", "utf8")).not.toMatch(/export async function (POST|PUT|PATCH|DELETE)/);
   });
 });
 

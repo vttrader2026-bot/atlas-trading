@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
 import Nav from "@/components/Nav";
-import IndependenceDay from "@/components/IndependenceDay";
 import JournalSync from "@/components/JournalSync";
 import Footer from "@/components/Footer";
 import QuickNav, { QuickNavSpacer } from "@/components/QuickNav";
@@ -124,7 +123,6 @@ export default function RootLayout({
             <RegisterServiceWorker />
             <SplashDone />
             <InstallProvider>
-              <IndependenceDay />
               <Nav />
               <JournalSync />
               <div className="lg:flex">

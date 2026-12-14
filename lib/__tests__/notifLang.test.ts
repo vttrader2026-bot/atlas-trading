@@ -39,13 +39,13 @@ describe("language selector", () => {
 });
 
 describe("notification bell", () => {
-  it("opens the existing Notification Settings and sits in the desktop and mobile header for signed-in users", () => {
-    expect(src("components/NotificationBell.tsx")).toContain('const SETTINGS_HREF = "/account#notifications"'); // the target when nothing is new
+  it("opens the notification inbox and is mounted exactly ONCE in the header for signed-in users (one bell serves desktop and mobile)", () => {
+    expect(src("components/NotificationBell.tsx")).toContain('export const INBOX_HREF = "/notifications"');
     const nav = src("components/Nav.tsx");
-    expect((nav.match(/<NotificationBell \/>/g) ?? []).length).toBe(2);
-    expect(nav).toContain("{isLoaded && isSignedIn && <NotificationBell />}");
+    expect((nav.match(/<NotificationBell \/>/g) ?? []).length).toBe(1);
+    expect(nav).toMatch(/\{signedIn && \(\s*<div[^>]*>\s*<NotificationBell \/>/);
   });
-  it("is a prominent gold bell: 44px target, theme-token gold on a gold tint; its only indicator is the new-video count (NEW-VIDEOS-v1)", () => {
+  it("is a prominent gold bell: 44px target, theme-token gold on a gold tint; indicators are unread notifications, new videos (NEW-VIDEOS-v1) and due DCA", () => {
     const b = src("components/NotificationBell.tsx");
     expect(b).toContain("h-11 w-11");
     expect(b).toContain("bg-gold/15");

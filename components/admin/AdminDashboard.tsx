@@ -9,14 +9,16 @@ import { MembersPanel } from "@/components/admin/MembersPanel";
 import { PaymentsPanel } from "@/components/admin/PaymentsPanel";
 import { VideosPanel } from "@/components/admin/VideosPanel";
 import { AnnouncementsPanel } from "@/components/admin/AnnouncementsPanel";
+import { NotificationCenterTab } from "@/components/admin/NotificationCenterTab";
 
-type Tab = "signals" | "members" | "payments" | "videos" | "announcements";
+type Tab = "signals" | "members" | "payments" | "videos" | "announcements" | "notifications";
 const TABS: { id: Tab; label: string }[] = [
   { id: "signals", label: "Signals" },
   { id: "members", label: "Members" },
   { id: "payments", label: "Payments" },
   { id: "videos", label: "Videos" },
   { id: "announcements", label: "Announcements" },
+  { id: "notifications", label: "Notification Center" },
 ];
 
 export function AdminDashboard({ initialTab }: { initialTab: Tab }) {
@@ -38,6 +40,7 @@ export function AdminDashboard({ initialTab }: { initialTab: Tab }) {
         {tab === "payments" && <PaymentsPanel />}
         {tab === "videos" && <VideosPanel />}
         {tab === "announcements" && <AnnouncementsPanel />}
+        {tab === "notifications" && <NotificationCenterTab />}
       </div>
     </main>
   );

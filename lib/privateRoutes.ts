@@ -1,5 +1,6 @@
 // ACCESS-v1: pages that show a member's own trading data. Enforced server-side in proxy.ts.
-export const PRIVATE_PREFIXES = ["/journal", "/investor", "/performance"] as const;
+// NOTIFY-CENTER-v2: /notifications is the member's own inbox, so signed-out visitors are sent to sign-in (and return afterwards).
+export const PRIVATE_PREFIXES = ["/journal", "/investor", "/performance", "/notifications"] as const;
 
 export function isPrivatePath(pathname: string): boolean {
   return PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
